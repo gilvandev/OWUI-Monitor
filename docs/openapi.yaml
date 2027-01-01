@@ -1,0 +1,897 @@
+openapi: 3.1.0
+info:
+    title: OWUI Monitor API
+    version: 1.0.1
+    summary: Cobrança de uso, saldo e imagens para o Open WebUI.
+    description: |
+        API HTTP do OWUI Monitor. Há dois grupos de rotas com chaves diferentes:
+
+        - **Filtro** (`/api/v1/inlet`, `/api/v1/outlet`): usadas pelo filtro do
+          Open WebUI. Autenticação com a variável `API_KEY`.
+        - **Painel** (todas as outras em `/api/v1`): usadas pelo painel web e por
+          integrações administrativas. Autenticação com a variável `ACCESS_TOKEN`.
+
+        Valores monetários não têm moeda: use a mesma unidade em preços e saldos.
+        Preços de tokens são por milhão de tokens.
+    license:
+        name: MIT
+        identifier: MIT
+servers:
+    - url: http://localhost:7878
+      description: Docker Compose padrão
+tags:
+    - name: Filtro
+      description: Chamadas do filtro do Open WebUI (API_KEY)
+    - name: Usuários
+      description: Saldo, bloqueio e exclusão (ACCESS_TOKEN)
+    - name: Modelos
+      description: Preços e testes dos modelos do Open WebUI (ACCESS_TOKEN)
+    - name: Uso
+      description: Estatísticas e registros (ACCESS_TOKEN)
+    - name: Backup
+      description: Exportação e restauração do banco (ACCESS_TOKEN)
+    - name: Configuração
+      description: Chaves e inicialização do banco
+
+paths:
+    /api/v1/inlet:
+        post:
+            tags: [Filtro]
+            operationId: inlet
+            summary: Início de uma mensagem
+            description: |
+                Cria o usuário na primeira chamada (com `INIT_BALANCE`), atualiza
+                nome e e-mail, aplica a cobrança antecipada de `COST_ON_INLET` e
+                devolve o saldo. O filtro bloqueia a conversa quando `balance <= 0`.
+                Usuário bloqueado recebe `balance: -1`.
+            security: [{ apiKey: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/InletRequest' }
+                        example:
+                            user:
+                                {
+                                    id: 'b1e2...',
+                                    name: 'Maria Souza',
+                                    email: 'maria@exemplo.com',
+                                    role: 'user',
+                                }
+                            body: { model: 'gpt-4o' }
+            responses:
+                '200':
+                    description: Saldo atual
+                    content:
+                        application/json:
+                            schema:
+                                { $ref: '#/components/schemas/InletResponse' }
+                            example:
+                                {
+                                    success: true,
+                                    balance: 9.99,
+                                    inlet_cost: 0.01,
+                                    message: 'Request successful',
+                                }
+                '400': { $ref: '#/components/responses/BadRequest' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '500': { $ref: '#/components/responses/ServerError' }
+
+    /api/v1/outlet:
+        post:
+            tags: [Filtro]
+            operationId: outlet
+            summary: Fim de uma resposta
+            description: |
+                Calcula o custo da resposta e desconta do saldo numa única transação.
+
+                - Tokens: usa `usage` da última mensagem quando existir; senão, conta
+                  com o tokenizador do GPT-4. A entrada é a soma das mensagens
+                  anteriores, sem blocos de raciocínio, sem o rodapé do filtro e sem
+                  dados base64.
+                - Preço: `per_msg_price >= 0` cobra valor fixo por mensagem; senão
+                  cobra `input_price` e `output_price` por milhão de tokens.
+                - Imagens: cada chave nova em `images.keys` custa `COST_PER_IMAGE`.
+                  Chaves já cobradas são ignoradas.
+                - O valor de `COST_ON_INLET` já cobrado no inlet é descontado do total.
+            security: [{ apiKey: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/OutletRequest' }
+                        example:
+                            user: { id: 'b1e2...', name: 'Maria Souza' }
+                            body:
+                                model: gpt-image-1
+                                messages:
+                                    - { role: user, content: 'Desenhe um gato' }
+                                    - {
+                                          role: assistant,
+                                          content: 'Aqui está',
+                                          usage:
+                                              {
+                                                  prompt_tokens: 12,
+                                                  completion_tokens: 3,
+                                              },
+                                      }
+                            images:
+                                keys: ['9f86d081884c7d65...']
+            responses:
+                '200':
+                    description: Custo e novo saldo
+                    content:
+                        application/json:
+                            schema:
+                                { $ref: '#/components/schemas/OutletResponse' }
+                            example:
+                                {
+                                    success: true,
+                                    inputTokens: 12,
+                                    outputTokens: 3,
+                                    imageCount: 1,
+                                    imageCost: 0.4,
+                                    totalCost: 0.40088,
+                                    newBalance: 9.58912,
+                                    message: 'Request successful',
+                                }
+                '400': { $ref: '#/components/responses/BadRequest' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '500':
+                    description: Erro, incluindo usuário inexistente. Nada é cobrado.
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Error' }
+
+    /api/v1/users:
+        get:
+            tags: [Usuários]
+            operationId: listUsers
+            summary: Listar usuários
+            security: [{ accessToken: [] }]
+            parameters:
+                - {
+                      name: page,
+                      in: query,
+                      schema: { type: integer, minimum: 1, default: 1 },
+                  }
+                - {
+                      name: pageSize,
+                      in: query,
+                      schema:
+                          {
+                              type: integer,
+                              minimum: 1,
+                              maximum: 200,
+                              default: 20,
+                          },
+                  }
+                - name: search
+                  in: query
+                  description: Cada palavra precisa aparecer no nome, e-mail ou ID, em qualquer ordem. `*`, `%`, `,` e `;` são ignorados.
+                  schema: { type: string }
+                - name: deleted
+                  in: query
+                  description: '`true` lista os bloqueados.'
+                  schema: { type: boolean, default: false }
+                - name: sortField
+                  in: query
+                  schema:
+                      {
+                          type: string,
+                          enum: [balance, name, email, role, created_at],
+                      }
+                - name: sortOrder
+                  in: query
+                  schema: { type: string, enum: [ascend, descend] }
+            responses:
+                '200':
+                    description: Página de usuários
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    users:
+                                        type: array
+                                        items:
+                                            {
+                                                $ref: '#/components/schemas/User',
+                                            }
+                                    total: { type: integer }
+                                    page: { type: integer }
+                                    pageSize: { type: integer }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/users/{id}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: string } }
+        patch:
+            tags: [Usuários]
+            operationId: setUserBlocked
+            summary: Bloquear ou desbloquear
+            security: [{ accessToken: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [deleted]
+                            properties:
+                                deleted:
+                                    type: boolean
+                                    description: '`true` bloqueia, `false` desbloqueia.'
+            responses:
+                '200':
+                    description: Usuário atualizado
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean }
+                                    user: { $ref: '#/components/schemas/User' }
+                '400': { $ref: '#/components/responses/BadRequest' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '404': { $ref: '#/components/responses/NotFound' }
+        delete:
+            tags: [Usuários]
+            operationId: deleteUser
+            summary: Excluir definitivamente
+            description: |
+                Apaga o usuário, seus registros de uso e suas cobranças de imagens.
+                Não pode ser desfeito. Se a pessoa voltar a conversar, um cadastro
+                novo é criado com `INIT_BALANCE`.
+
+                **Mudança em relação ao projeto original:** lá esta rota apenas
+                bloqueava. Para bloquear, use `PATCH`.
+            security: [{ accessToken: [] }]
+            responses:
+                '200':
+                    description: Excluído
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties: { success: { type: boolean } }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '404': { $ref: '#/components/responses/NotFound' }
+
+    /api/v1/users/{id}/balance:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: string } }
+        put:
+            tags: [Usuários]
+            operationId: setUserBalance
+            summary: Definir o saldo
+            description: Substitui o saldo pelo valor informado (não soma).
+            security: [{ accessToken: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [balance]
+                            properties:
+                                balance: { type: number, maximum: 999999.9999 }
+                        example: { balance: 50 }
+            responses:
+                '200':
+                    description: Saldo atualizado
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    id: { type: string }
+                                    email: { type: string }
+                                    balance:
+                                        {
+                                            type: string,
+                                            description: Decimal como texto,
+                                        }
+                '400': { $ref: '#/components/responses/BadRequest' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '404': { $ref: '#/components/responses/NotFound' }
+
+    /api/v1/models:
+        get:
+            tags: [Modelos]
+            operationId: listModels
+            summary: Listar modelos com preços
+            description: |
+                Busca os modelos em `OPENWEBUI_DOMAIN/api/models` com
+                `OPENWEBUI_API_KEY`, cria os preços que faltam (herdando do modelo
+                base quando houver) e devolve a lista.
+            security: [{ accessToken: [] }]
+            responses:
+                '200':
+                    description: Modelos
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items: { $ref: '#/components/schemas/Model' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '500':
+                    description: Falha ao consultar o Open WebUI
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties: { error: { type: string } }
+
+    /api/v1/models/price:
+        post:
+            tags: [Modelos]
+            operationId: updateModelPrices
+            summary: Atualizar preços em lote
+            security: [{ accessToken: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            oneOf:
+                                - type: array
+                                  items:
+                                      {
+                                          $ref: '#/components/schemas/PriceUpdate',
+                                      }
+                                - type: object
+                                  properties:
+                                      updates:
+                                          type: array
+                                          items:
+                                              {
+                                                  $ref: '#/components/schemas/PriceUpdate',
+                                              }
+                        example:
+                            updates:
+                                - {
+                                      id: gpt-4o,
+                                      input_price: 2.5,
+                                      output_price: 10,
+                                      per_msg_price: -1,
+                                  }
+            responses:
+                '200':
+                    description: Resultado por modelo. Itens inválidos são ignorados.
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean }
+                                    message: { type: string }
+                                    results:
+                                        type: array
+                                        items:
+                                            type: object
+                                            properties:
+                                                id: { type: string }
+                                                success: { type: boolean }
+                                                error: { type: string }
+                '400': { $ref: '#/components/responses/BadRequest' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/models/sync-price:
+        post:
+            tags: [Modelos]
+            operationId: syncModelPrice
+            summary: Copiar preço do modelo base
+            description: O modelo base vem de `base_model_id` ou do último trecho do ID após `.`.
+            security: [{ accessToken: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [modelId]
+                            properties: { modelId: { type: string } }
+            responses:
+                '200': { description: Preço copiado }
+                '400': { $ref: '#/components/responses/BadRequest' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '404': { $ref: '#/components/responses/NotFound' }
+
+    /api/v1/models/sync-all-prices:
+        post:
+            tags: [Modelos]
+            operationId: syncAllModelPrices
+            summary: Copiar preços para todos os modelos derivados
+            security: [{ accessToken: [] }]
+            responses:
+                '200':
+                    description: Resultado por modelo em `syncedModels`
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/models/test:
+        post:
+            tags: [Modelos]
+            operationId: testModel
+            summary: Testar um modelo
+            description: |
+                Envia "test, just say hi" ao modelo pelo Open WebUI. Sempre responde
+                200; o resultado está em `success`.
+
+                **Atenção:** o teste passa pelo Open WebUI e, portanto, pelo filtro.
+                A chamada é cobrada do dono da `OPENWEBUI_API_KEY`.
+            security: [{ accessToken: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [modelId]
+                            properties: { modelId: { type: string } }
+            responses:
+                '200':
+                    description: Resultado do teste
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean }
+                                    message: { type: string }
+                                    response: { type: string }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/panel/usage:
+        get:
+            tags: [Uso]
+            operationId: getUsageSummary
+            summary: Resumo de uso por período
+            security: [{ accessToken: [] }]
+            parameters:
+                - name: startTime
+                  in: query
+                  description: ISO 8601. Só filtra quando `startTime` e `endTime` são válidos.
+                  schema: { type: string, format: date-time }
+                - {
+                      name: endTime,
+                      in: query,
+                      schema: { type: string, format: date-time },
+                  }
+            responses:
+                '200':
+                    description: Totais por modelo e por usuário
+                    content:
+                        application/json:
+                            schema:
+                                { $ref: '#/components/schemas/UsageSummary' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/panel/records:
+        get:
+            tags: [Uso]
+            operationId: listUsageRecords
+            summary: Registros de uso paginados
+            security: [{ accessToken: [] }]
+            parameters:
+                - {
+                      name: page,
+                      in: query,
+                      schema: { type: integer, default: 1 },
+                  }
+                - {
+                      name: pageSize,
+                      in: query,
+                      schema: { type: integer, default: 10 },
+                  }
+                - name: users
+                  in: query
+                  description: Nomes de usuário separados por vírgula
+                  schema: { type: string }
+                - name: models
+                  in: query
+                  description: IDs de modelo separados por vírgula
+                  schema: { type: string }
+                - {
+                      name: startDate,
+                      in: query,
+                      schema: { type: string, format: date-time },
+                  }
+                - {
+                      name: endDate,
+                      in: query,
+                      schema: { type: string, format: date-time },
+                  }
+                - name: sortField
+                  in: query
+                  schema:
+                      type: string
+                      enum:
+                          [
+                              use_time,
+                              cost,
+                              balance_after,
+                              input_tokens,
+                              tokens,
+                              image_count,
+                          ]
+                - name: sortOrder
+                  in: query
+                  schema: { type: string, enum: [ascend, descend] }
+            responses:
+                '200':
+                    description: Registros
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    records:
+                                        type: array
+                                        items:
+                                            {
+                                                $ref: '#/components/schemas/UsageRecord',
+                                            }
+                                    total: { type: integer }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/panel/records/export:
+        get:
+            tags: [Uso]
+            operationId: exportUsageRecordsCsv
+            summary: Exportar registros em CSV
+            description: UTF-8 com BOM. Colunas User, Time (ISO 8601 UTC), Model, Input tokens, Output tokens, Images, Image cost, Cost, Balance.
+            security: [{ accessToken: [] }]
+            responses:
+                '200':
+                    description: Arquivo CSV
+                    content:
+                        text/csv:
+                            schema: { type: string }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/panel/database/export:
+        get:
+            tags: [Backup]
+            operationId: exportBackup
+            summary: Exportar backup completo
+            security: [{ accessToken: [] }]
+            responses:
+                '200':
+                    description: Arquivo JSON
+                    content:
+                        application/json:
+                            schema: { $ref: '#/components/schemas/Backup' }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/panel/database/import:
+        post:
+            tags: [Backup]
+            operationId: importBackup
+            summary: Restaurar backup
+            description: |
+                **Substitui todos os dados.** Roda numa transação: se algo falhar,
+                nada muda. Aceita backups do projeto original (sem `image_charges`
+                e sem as colunas de imagem).
+            security: [{ accessToken: [] }]
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/Backup' }
+            responses:
+                '200':
+                    description: Importado
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean }
+                                    message: { type: string }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+                '500': { $ref: '#/components/responses/ServerError' }
+
+    /api/v1/config:
+        get:
+            tags: [Configuração]
+            operationId: getConfig
+            summary: Validar o ACCESS_TOKEN e obter a API_KEY
+            security: [{ accessToken: [] }]
+            responses:
+                '200':
+                    description: Token válido
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    apiKey: { type: string }
+                                    status: { type: integer }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/v1/config/key:
+        get:
+            tags: [Configuração]
+            operationId: getApiKey
+            summary: Obter a API_KEY
+            security: [{ accessToken: [] }]
+            responses:
+                '200':
+                    description: Chave
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties: { apiKey: { type: string } }
+                '401': { $ref: '#/components/responses/Unauthorized' }
+
+    /api/init:
+        get:
+            tags: [Configuração]
+            operationId: initDatabase
+            summary: Criar ou migrar as tabelas
+            security: []
+            description: Sem autenticação. É idempotente; o `start.sh` já faz o mesmo na inicialização.
+            responses:
+                '500': { $ref: '#/components/responses/ServerError' }
+                '200':
+                    description: Banco pronto
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    success: { type: boolean }
+                                    message: { type: string }
+
+components:
+    securitySchemes:
+        apiKey:
+            type: http
+            scheme: bearer
+            description: Valor da variável `API_KEY`. Usada pelo filtro.
+        accessToken:
+            type: http
+            scheme: bearer
+            description: Valor da variável `ACCESS_TOKEN`. Usada pelo painel.
+
+    responses:
+        BadRequest:
+            description: Requisição inválida
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+        Unauthorized:
+            description: Chave ausente ou incorreta
+            content:
+                application/json:
+                    schema:
+                        type: object
+                        properties:
+                            { error: { type: string, const: Unauthorized } }
+        NotFound:
+            description: Não encontrado
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+        ServerError:
+            description: Erro interno
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/Error' }
+
+    schemas:
+        Error:
+            type: object
+            properties:
+                success: { type: boolean, const: false }
+                error: { type: string }
+                error_type: { type: string }
+
+        OpenWebUIUser:
+            type: object
+            required: [id]
+            properties:
+                id: { type: string }
+                name: { type: string }
+                email: { type: string }
+                role: { type: string, default: user }
+
+        InletRequest:
+            type: object
+            required: [user]
+            properties:
+                user: { $ref: '#/components/schemas/OpenWebUIUser' }
+                body:
+                    type: object
+                    properties:
+                        model:
+                            type: string
+                            description: Usado para escolher o valor de `COST_ON_INLET`
+
+        InletResponse:
+            type: object
+            properties:
+                success: { type: boolean }
+                balance:
+                    type: number
+                    description: Saldo após a cobrança antecipada. `-1` para usuário bloqueado.
+                inlet_cost:
+                    type: number
+                    description: Presente só quando `COST_ON_INLET` > 0
+                message: { type: string }
+
+        Message:
+            type: object
+            required: [role]
+            properties:
+                role: { type: string, enum: [system, user, assistant, tool] }
+                content:
+                    description: Texto ou lista de partes no formato OpenAI. Só as partes `text` são contadas.
+                    oneOf:
+                        - type: string
+                        - type: array
+                          items:
+                              type: object
+                              properties:
+                                  type: { type: string }
+                                  text: { type: string }
+                usage:
+                    type: object
+                    description: Contagem informada pelo provedor. Aceita os nomes OpenAI e Responses.
+                    properties:
+                        prompt_tokens: { type: integer }
+                        completion_tokens: { type: integer }
+                        input_tokens: { type: integer }
+                        output_tokens: { type: integer }
+
+        OutletRequest:
+            type: object
+            required: [user, body]
+            properties:
+                user: { $ref: '#/components/schemas/OpenWebUIUser' }
+                body:
+                    type: object
+                    required: [model, messages]
+                    properties:
+                        model: { type: string }
+                        messages:
+                            type: array
+                            minItems: 1
+                            description: Histórico da conversa; a última mensagem é a resposta cobrada.
+                            items: { $ref: '#/components/schemas/Message' }
+                images:
+                    type: object
+                    properties:
+                        keys:
+                            type: array
+                            maxItems: 100
+                            description: Um identificador opaco por imagem gerada (até 128 caracteres). O filtro usa SHA-256 do chat e do arquivo.
+                            items: { type: string, maxLength: 128 }
+
+        OutletResponse:
+            type: object
+            properties:
+                success: { type: boolean }
+                inputTokens: { type: integer }
+                outputTokens: { type: integer }
+                imageCount:
+                    type: integer
+                    description: Imagens cobradas nesta chamada (só as novas)
+                imageCost: { type: number }
+                totalCost:
+                    type: number
+                    description: Tokens + imagens. Não inclui o desconto da cobrança antecipada.
+                newBalance: { type: number }
+                message: { type: string }
+
+        User:
+            type: object
+            properties:
+                id: { type: string }
+                email: { type: string }
+                name: { type: string }
+                role: { type: string }
+                balance: { type: string, description: Decimal como texto }
+                deleted:
+                    type: boolean
+                    description: '`true` = bloqueado'
+                created_at: { type: string, format: date-time }
+
+        Model:
+            type: object
+            properties:
+                id: { type: string }
+                base_model_id: { type: string }
+                name: { type: string }
+                imageUrl: { type: string }
+                system_prompt: { type: string }
+                input_price: { type: number }
+                output_price: { type: number }
+                per_msg_price:
+                    type: number
+                    description: '`-1` cobra por tokens'
+                updated_at: { type: string, format: date-time }
+
+        PriceUpdate:
+            type: object
+            required: [id, input_price, output_price]
+            properties:
+                id: { type: string }
+                input_price: { type: number }
+                output_price: { type: number }
+                per_msg_price: { type: number, default: -1 }
+
+        UsageRecord:
+            type: object
+            properties:
+                user_id: { type: string }
+                nickname: { type: string }
+                use_time: { type: string, format: date-time }
+                model_name: { type: string }
+                input_tokens: { type: integer }
+                output_tokens: { type: integer }
+                cost: { type: string, description: Decimal como texto }
+                balance_after: { type: string }
+                image_count: { type: integer }
+                image_cost: { type: string }
+
+        UsageSummary:
+            type: object
+            properties:
+                models:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            model_name: { type: string }
+                            total_count: { type: integer }
+                            total_cost: { type: number }
+                users:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            nickname: { type: string }
+                            total_count: { type: integer }
+                            total_cost: { type: number }
+                timeRange:
+                    type: object
+                    properties:
+                        minTime: { type: [string, 'null'], format: date-time }
+                        maxTime: { type: [string, 'null'], format: date-time }
+                stats:
+                    type: object
+                    properties:
+                        totalTokens: { type: integer }
+                        totalCalls: { type: integer }
+                        totalImages: { type: integer }
+
+        Backup:
+            type: object
+            required: [version, data]
+            properties:
+                version: { type: string, example: '1.0' }
+                timestamp: { type: string, format: date-time }
+                data:
+                    type: object
+                    properties:
+                        users:
+                            type: array
+                            items: { type: object }
+                        model_prices:
+                            type: array
+                            items: { type: object }
+                        user_usage_records:
+                            type: array
+                            items: { type: object }
+                        image_charges:
+                            type: array
+                            items:
+                                type: object
+                                properties:
+                                    image_key: { type: string }
+                                    user_id: { type: string }
+                                    created_at:
+                                        { type: string, format: date-time }

@@ -22,7 +22,9 @@ services:
         profiles:
             - ${POSTGRES_HOST:+never}
             - ${POSTGRES_HOST:-default}
-        image: postgres:17-alpine
+        # Keep the major version of the original project: a newer major
+        # cannot open an existing data volume without pg_upgrade.
+        image: postgres:15-alpine
         expose:
             - '5432'
         environment:

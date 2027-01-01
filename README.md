@@ -43,6 +43,14 @@ docker compose up -d
 
 As tabelas novas e as colunas novas são criadas automaticamente na inicialização. Os dados existentes são preservados. Depois de atualizar o Monitor, cole a versão nova do filtro no Open WebUI.
 
+### Migrando do OpenWebUI Monitor
+
+A porta (`7878`), as rotas da API, as variáveis do `.env` e o banco (`openwebui_monitor`, PostgreSQL 15) são os mesmos. Basta trocar a imagem para `ghcr.io/gilvandev/owui-monitor:latest` e substituir o código do filtro. A única rota que mudou de comportamento é `DELETE /api/v1/users/{id}`, que agora exclui em vez de bloquear. Veja o [passo a passo da migração](./resources/tutorials/pt-BR/guia_de_instalacao.md#4-migração-a-partir-do-openwebui-monitor).
+
+## API
+
+A [documentação da API](./docs/API.md) descreve as rotas, a autenticação e exemplos de integração. A especificação OpenAPI está em [`docs/openapi.yaml`](./docs/openapi.yaml).
+
 ## Variáveis de ambiente
 
 ### Obrigatórias
@@ -102,7 +110,7 @@ Na página de usuários há duas ações:
 - **Bloquear**: o usuário continua cadastrado, mas não consegue conversar. Pode ser desbloqueado.
 - **Excluir definitivamente**: apaga o cadastro, o saldo, os registros de uso e as cobranças de imagens do usuário. A confirmação exige digitar o e-mail. Se a pessoa voltar a conversar, um cadastro novo é criado com `INIT_BALANCE`.
 
-A exclusão também está disponível pela API: `DELETE /api/v1/users/{id}` com `Authorization: Bearer <ACCESS_TOKEN>`.
+A exclusão também está disponível pela API: `DELETE /api/v1/users/{id}` com `Authorization: Bearer <ACCESS_TOKEN>`. Veja a [documentação da API](./docs/API.md#bloquear-desbloquear-e-excluir).
 
 ## Problemas corrigidos do projeto original
 

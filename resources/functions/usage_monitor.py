@@ -2,7 +2,7 @@
 title: OWUI Monitor
 author: gilvandev (baseado no OpenWebUI Monitor de VariantConst & OVINC CN)
 git_url: https://github.com/gilvandev/OWUI-Monitor.git
-version: 1.0.0
+version: 1.0.1
 requirements: httpx
 license: MIT
 """

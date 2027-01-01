@@ -22,6 +22,16 @@ Then, in Open WebUI, go to **Admin Panel > Functions**, add [`resources/function
 - Image billing: the filter detects images generated in a response and the Monitor adds `COST_PER_IMAGE` per image to the token cost. Each image is billed once.
 - Fixes for the open issues of the original project (Open WebUI 0.12 `request` hook conflict, blank models page, user search, 413 errors, list content, reasoning tokens, `start.sh` database name and port, `.env` inline comments, and others).
 
+## Migrating from OpenWebUI Monitor
+
+Port `7878`, API routes, `.env` variables and the database (`openwebui_monitor` on PostgreSQL 15) are unchanged. Switch the `app` image to `ghcr.io/gilvandev/owui-monitor:latest` in the same folder (the Docker volume name depends on it), run `docker compose pull && docker compose up -d`, and replace the code of the existing filter in Open WebUI. Tables are migrated on startup and no data is lost.
+
+Breaking change: `DELETE /api/v1/users/{id}` now permanently deletes the user and their records. To block a user, use `PATCH /api/v1/users/{id}` with `{"deleted": true}`.
+
+## API
+
+See [`docs/openapi.yaml`](../../../docs/openapi.yaml) (OpenAPI 3.1) and the Portuguese guide with examples, [`docs/API.md`](../../../docs/API.md).
+
 ## New environment variable
 
 | Variable         | Description                                                                              | Default |

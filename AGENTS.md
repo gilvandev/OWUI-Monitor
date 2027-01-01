@@ -32,6 +32,7 @@ Prettier: 4 spaces, no semicolons, single quotes, ES5 trailing commas. Use the `
 
 - `app/api/v1/inlet`, `app/api/v1/outlet`: called by the filter, authenticated with `API_KEY`.
 - All other `app/api/v1/*` routes: dashboard, authenticated with `ACCESS_TOKEN` (`middleware.ts`, `lib/auth.ts`).
+- Public API contract: `docs/openapi.yaml` (validate with `npx @redocly/cli lint docs/openapi.yaml`) and `docs/API.md`. Update both when a route, parameter or response changes.
 - `lib/db/client.ts`: `query()` for single statements, `withTransaction()` for multi-statement work (never send `BEGIN` through `query()`, it uses a random pooled connection), `ensureSchema()` for lazy table creation and migrations.
 - `lib/db/users.ts`: user helpers, including `purgeUser()` (hard delete of a user and all dependent rows).
 - `lib/utils/cost-config.ts`: parses `COST_ON_INLET` and `COST_PER_IMAGE` (`0.1` or `model:price,default:price`).

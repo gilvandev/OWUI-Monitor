@@ -71,6 +71,61 @@ Se você usava o filtro original (`openwebui_monitor.py`), desative-o antes de a
 
 O valor por imagem é escolhido pelo modelo da conversa. Com `default`, qualquer modelo sem preço próprio usa esse valor.
 
+## 4. Migração a partir do OpenWebUI Monitor
+
+A porta, as rotas da API, o `.env` e o banco de dados são os mesmos do projeto original. A migração mantém usuários, saldos, preços e registros de uso.
+
+### O que não muda
+
+- Porta `7878` no host (`3000` dentro do contêiner).
+- Rotas `/api/v1/inlet` e `/api/v1/outlet`, com as mesmas chaves `API_KEY` e `ACCESS_TOKEN`.
+- Todas as variáveis do `.env` original.
+- Banco `openwebui_monitor`, volume `postgres_data` e PostgreSQL 15. As tabelas ganham colunas novas na inicialização; nada é apagado.
+
+### Passo a passo (Docker Compose)
+
+1. Faça um backup. No painel antigo, use **Configurações > Migração de dados > Exportar**. Com o PostgreSQL do compose, guarde também um dump:
+
+    ```bash
+    docker compose exec db pg_dump -U postgres openwebui_monitor > backup_monitor.sql
+    ```
+
+2. Na pasta da instalação atual, troque a linha `image` do serviço `app` no `docker-compose.yml`:
+
+    ```yaml
+    image: ghcr.io/gilvandev/owui-monitor:latest
+    ```
+
+    Mantenha o restante do arquivo e o `.env` como estão. Se preferir usar o `docker-compose.yml` novo, copie-o para a **mesma pasta**: o Docker nomeia o volume pelo nome da pasta, e numa pasta diferente ele cria um banco vazio.
+
+3. Atualize:
+
+    ```bash
+    docker compose pull
+    docker compose up -d
+    docker compose logs app | grep "Database initialized"
+    ```
+
+4. No Open WebUI, abra **Painel do administrador > Funções**, edite a função do Monitor que já existe e substitua todo o código pelo de [`usage_monitor.py`](../../functions/usage_monitor.py). Editar a função existente evita cobrança em dobro. As válvulas `api_endpoint`, `api_key` e `priority` têm os mesmos nomes e continuam preenchidas. Confira a válvula `language`, que agora aceita `pt`.
+
+    Se você usava o par `openwebui_monitor_invisible.py` + `get_usage_button.py`, substitua o primeiro e desative o botão: o filtro novo mostra as estatísticas na própria resposta. Nesse caso, preencha de novo `api_endpoint` e `api_key`, porque o filtro invisível usava os nomes em maiúsculas.
+
+### Diferenças de comportamento
+
+| Item                        | Antes                                      | Agora                                                                  |
+| --------------------------- | ------------------------------------------ | ---------------------------------------------------------------------- |
+| `DELETE /api/v1/users/{id}` | Bloqueava o usuário                        | Apaga o usuário e todos os seus registros. Para bloquear, use `PATCH`  |
+| Idioma padrão do painel     | Chinês                                     | Português do Brasil                                                    |
+| Estatísticas no chat        | Barra de status acima da resposta          | Linha no fim da resposta (`display_position=status` restaura o antigo) |
+| Monitor fora do ar          | Erro genérico                              | Mensagem clara; `allow_on_monitor_error` deixa a conversa seguir       |
+| Imagem Docker               | `docker.io/variantconst/openwebui-monitor` | `ghcr.io/gilvandev/owui-monitor`                                       |
+
+Se algum script seu chamava `DELETE /api/v1/users/{id}` para bloquear usuários, troque por `PATCH` com `{"deleted": true}` antes de atualizar.
+
+### Voltar à versão anterior
+
+Volte a linha `image` para `docker.io/variantconst/openwebui-monitor:latest` e rode `docker compose up -d`. As colunas e a tabela novas não atrapalham a versão antiga. Cole de volta o filtro antigo no Open WebUI.
+
 ## Problemas comuns
 
 | Sintoma                                    | Causa provável                                                                           |
