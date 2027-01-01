@@ -1,25 +1,33 @@
 #!/bin/sh
+set -e
 
-# 如果使用外部数据库，等待外部 PostgreSQL 服务启动
-echo "Waiting for PostgreSQL to start..."
-while ! nc -z ${POSTGRES_HOST:-db} ${POSTGRES_PORT:-5432}; do
-  sleep 1
-done
-echo "PostgreSQL is up!"
+DB_HOST="${POSTGRES_HOST:-db}"
+DB_PORT="${POSTGRES_PORT:-5432}"
+DB_USER="${POSTGRES_USER:-postgres}"
+DB_NAME="${POSTGRES_DATABASE:-owui_monitor}"
+export PGPASSWORD="${POSTGRES_PASSWORD}"
 
-# 创建数据库（如果不存在）
-echo "Creating database if not exists..."
-PGPASSWORD=${POSTGRES_PASSWORD} psql -h ${POSTGRES_HOST:-db} -p ${POSTGRES_PORT:-5432} -U ${POSTGRES_USER:-postgres} -tc "SELECT 1 FROM pg_database WHERE datname = '${POSTGRES_DATABASE:-openwebui_monitor}'" | grep -q 1 || \
-PGPASSWORD=${POSTGRES_PASSWORD} psql -h ${POSTGRES_HOST:-db} -p ${POSTGRES_PORT:-5432} -U ${POSTGRES_USER:-postgres} -c "CREATE DATABASE ${POSTGRES_DATABASE:-openwebui_monitor}"
-echo "Database setup completed!"
+if [ -n "${POSTGRES_URL}" ]; then
+  echo "POSTGRES_URL definido, pulando a criação do banco."
+else
+  echo "Aguardando o PostgreSQL em ${DB_HOST}:${DB_PORT}..."
+  until nc -z "${DB_HOST}" "${DB_PORT}"; do
+    sleep 1
+  done
+  echo "PostgreSQL disponível."
 
-# 等待新创建的数据库准备就绪
-sleep 2
+  # Conecta ao banco de manutenção "postgres": sem -d, o psql tenta um banco
+  # com o mesmo nome do usuário e falha quando ele não existe.
+  echo "Criando o banco ${DB_NAME} se não existir..."
+  if ! psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d postgres -tAc \
+      "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}'" | grep -q 1; then
+    psql -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d postgres \
+      -c "CREATE DATABASE \"${DB_NAME}\""
+  fi
+fi
 
-# 初始化数据库表
-echo "Initializing database tables..."
+echo "Inicializando as tabelas..."
 pnpm db:push
 
-# 启动应用
-echo "Starting application..."
-pnpm start 
+echo "Iniciando a aplicação..."
+exec pnpm start

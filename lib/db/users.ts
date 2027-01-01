@@ -1,4 +1,4 @@
-import { query } from './client'
+import { query, withTransaction } from './client'
 
 export interface User {
     id: string
@@ -78,8 +78,8 @@ export async function getOrCreateUser(userData: any) {
       RETURNING *`,
         [
             userData.id,
-            userData.email,
-            userData.name,
+            userData.email || '',
+            userData.name || userData.email || userData.id,
             userData.role || 'user',
             process.env.INIT_BALANCE || '0',
         ]
@@ -133,18 +133,23 @@ async function ensureDeletedColumnExists() {
     }
 }
 
-export async function deleteUser(userId: string) {
-    await ensureDeletedColumnExists()
+/**
+ * Permanently removes a user and every row that references them (usage
+ * records and image charges). Returns false when the user does not exist.
+ * If the user chats again later, Open WebUI recreates them with INIT_BALANCE.
+ */
+export async function purgeUser(userId: string): Promise<boolean> {
+    return withTransaction(async (tx) => {
+        await tx('DELETE FROM user_usage_records WHERE user_id = $1', [userId])
+        await tx('DELETE FROM image_charges WHERE user_id = $1', [userId])
+        const result = await tx('DELETE FROM users WHERE id = $1', [userId])
+        return result.rowCount > 0
+    })
+}
 
-    const updateResult = await query(
-        `
-    UPDATE users 
-      SET deleted = TRUE 
-      WHERE id = $1`,
-        [userId]
-    )
-
-    console.log(`User with ID ${userId} marked as deleted.`, updateResult)
+/** Escapes LIKE wildcards so user input is matched literally. */
+export function toLikePattern(search: string): string {
+    return `%${search.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 }
 
 interface GetUsersOptions {
@@ -170,7 +175,7 @@ export async function getUsers({
     const queryParams: any[] = []
 
     if (search) {
-        queryParams.push(`%${search}%`, `%${search}%`)
+        queryParams.push(toLikePattern(search), toLikePattern(search))
         whereClause += `
       AND (
         name ILIKE $${queryParams.length - 1} OR 

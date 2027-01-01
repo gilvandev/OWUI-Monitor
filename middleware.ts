@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-const API_KEY = process.env.API_KEY
-const ACCESS_TOKEN = process.env.ACCESS_TOKEN
+const API_KEY = process.env.API_KEY?.trim()
+const ACCESS_TOKEN = process.env.ACCESS_TOKEN?.trim()
 
 export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl
@@ -32,7 +32,7 @@ export async function middleware(request: NextRequest) {
         }
 
         const authHeader = request.headers.get('authorization')
-        const providedKey = authHeader?.replace('Bearer ', '')
+        const providedKey = authHeader?.replace(/^Bearer\s+/i, '').trim()
 
         if (!providedKey || providedKey !== token) {
             console.log('Invalid API key or token')

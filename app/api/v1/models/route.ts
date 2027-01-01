@@ -36,7 +36,15 @@ export async function GET(req: Request) {
             throw new Error('OPENWEBUI_DOMAIN environment variable is not set.')
         }
 
-        const apiUrl = domain.replace(/\/+$/, '') + '/api/models'
+        const baseUrl = domain.replace(/\/+$/, '')
+        const apiUrl = baseUrl + '/api/models'
+
+        const resolveImageUrl = (url: unknown): string => {
+            if (typeof url !== 'string' || !url) return '/static/favicon.png'
+            if (/^(https?:|data:image\/)/i.test(url)) return url
+            if (url.startsWith('/')) return baseUrl + url
+            return '/static/favicon.png'
+        }
 
         const response = await fetch(apiUrl, {
             headers: {
@@ -66,19 +74,22 @@ export async function GET(req: Request) {
             throw new Error('Unexpected API response structure')
         }
 
+        const models = data.data.filter(
+            (item) => item && item.id !== undefined && item.id !== null
+        )
+
         const apiModelsMap = new Map()
-        data.data.forEach((item) => {
+        models.forEach((item) => {
             apiModelsMap.set(String(item.id), {
-                name: String(item.name),
+                name: String(item.name ?? item.id),
                 base_model_id: item.info?.base_model_id || '',
-                imageUrl:
-                    item.info?.meta?.profile_image_url || '/static/favicon.png',
+                imageUrl: resolveImageUrl(item.info?.meta?.profile_image_url),
                 system_prompt: item.info?.params?.system || '',
             })
         })
 
         const modelsWithPrices = await getOrCreateModelPrices(
-            data.data.map((item) => {
+            models.map((item) => {
                 let baseModelId = item.info?.base_model_id
 
                 if (!baseModelId && item.id) {
@@ -90,7 +101,7 @@ export async function GET(req: Request) {
 
                 return {
                     id: String(item.id),
-                    name: String(item.name),
+                    name: String(item.name ?? item.id),
                     base_model_id: baseModelId,
                 }
             })

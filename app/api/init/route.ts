@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { initDatabase } from '@/lib/db/client'
 
+export const dynamic = 'force-dynamic'
+
 let initialized = false
 
 export async function GET() {
@@ -10,16 +12,19 @@ export async function GET() {
             initialized = true
             return NextResponse.json({
                 success: true,
-                message: '数据库初始化成功',
+                message: 'Database initialized',
             })
         } catch (error) {
-            console.error('数据库初始化失败:', error)
+            console.error('Database initialization failed:', error)
             return NextResponse.json(
-                { success: false, error: '数据库初始化失败' },
+                { success: false, error: 'Database initialization failed' },
                 { status: 500 }
             )
         }
     } else {
-        return NextResponse.json({ success: true, message: '数据库已初始化' })
+        return NextResponse.json({
+            success: true,
+            message: 'Database already initialized',
+        })
     }
 }

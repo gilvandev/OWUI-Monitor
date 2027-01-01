@@ -1,11 +1,23 @@
 import { NextResponse } from 'next/server'
 import { getOrCreateUser } from '@/lib/db/users'
-import { query } from '@/lib/db/client'
-import { getModelInletCost } from '@/lib/utils/inlet-cost'
+import { ensureSchema, query } from '@/lib/db/client'
+import { getModelInletCost } from '@/lib/utils/cost-config'
 
 export async function POST(req: Request) {
     try {
         const data = await req.json()
+        if (!data.user?.id) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: 'Missing user',
+                    error_type: 'BAD_REQUEST',
+                },
+                { status: 400 }
+            )
+        }
+
+        await ensureSchema()
         const user = await getOrCreateUser(data.user)
         const modelId = data.body?.model
 

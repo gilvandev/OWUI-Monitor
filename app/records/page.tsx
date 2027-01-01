@@ -29,6 +29,8 @@ interface UsageRecord {
     output_tokens: number
     cost: number
     balance_after: number
+    image_count?: number
+    image_cost?: number
 }
 
 interface TableParams {
@@ -102,6 +104,26 @@ export default function RecordsPage() {
                     </div>
                 </div>
             ),
+        },
+        {
+            title: t('records.columns.images'),
+            dataIndex: 'image_count',
+            key: 'image_count',
+            align: 'right',
+            width: 100,
+            sorter: true,
+            render: (count, record) =>
+                Number(count) > 0 ? (
+                    <div className="space-y-1">
+                        <div className="text-xs">{count}</div>
+                        <div className="text-xs text-muted-foreground">
+                            {t('common.currency')}
+                            {Number(record.image_cost).toFixed(4)}
+                        </div>
+                    </div>
+                ) : (
+                    <span className="text-muted-foreground">-</span>
+                ),
         },
         {
             title: t('records.columns.cost'),

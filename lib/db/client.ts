@@ -142,6 +142,57 @@ if (typeof window === 'undefined') {
 
 export { getClient }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type TxQuery = <T = any>(
+    text: string,
+    params?: unknown[]
+) => Promise<CommonQueryResult<T>>
+
+/**
+ * Runs all queries issued through `tx` on one dedicated connection inside a
+ * single BEGIN/COMMIT block. Rolls back if `fn` throws.
+ */
+export async function withTransaction<T>(
+    fn: (tx: TxQuery) => Promise<T>
+): Promise<T> {
+    if (isVercel) {
+        const client = createClient()
+        await client.connect()
+        const tx: TxQuery = async (text, params) => {
+            const result = await client.query(text, params || [])
+            return { rows: result.rows, rowCount: result.rowCount || 0 }
+        }
+        try {
+            await tx('BEGIN')
+            const result = await fn(tx)
+            await tx('COMMIT')
+            return result
+        } catch (error) {
+            await tx('ROLLBACK').catch(() => {})
+            throw error
+        } finally {
+            await client.end().catch(() => {})
+        }
+    }
+
+    const pgClient = await (getClient() as Pool).connect()
+    const tx: TxQuery = async (text, params) => {
+        const result = await pgClient.query(text, params)
+        return { rows: result.rows, rowCount: result.rowCount || 0 }
+    }
+    try {
+        await tx('BEGIN')
+        const result = await fn(tx)
+        await tx('COMMIT')
+        return result
+    } catch (error) {
+        await tx('ROLLBACK').catch(() => {})
+        throw error
+    } finally {
+        pgClient.release()
+    }
+}
+
 export async function ensureTablesExist() {
     try {
         const usersTableExists = await query(`
@@ -266,16 +317,49 @@ export async function ensureTablesExist() {
           output_tokens INTEGER NOT NULL,
           cost DECIMAL(10, 4) NOT NULL,
           balance_after DECIMAL(10, 4) NOT NULL,
+          image_count INTEGER NOT NULL DEFAULT 0,
+          image_cost DECIMAL(10, 4) NOT NULL DEFAULT 0,
           FOREIGN KEY (user_id) REFERENCES users(id)
         );
       `)
+        } else {
+            try {
+                await query(`
+          ALTER TABLE user_usage_records
+            ADD COLUMN IF NOT EXISTS image_count INTEGER NOT NULL DEFAULT 0,
+            ADD COLUMN IF NOT EXISTS image_cost DECIMAL(10, 4) NOT NULL DEFAULT 0;
+        `)
+            } catch (error) {
+                console.error('Error adding image columns:', error)
+            }
         }
+
+        await query(`
+      CREATE TABLE IF NOT EXISTS image_charges (
+        image_key TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `)
 
         console.log('Database tables initialized successfully')
     } catch (error) {
         console.error('Failed to initialize database tables:', error)
         throw error
     }
+}
+
+let schemaReady: Promise<void> | null = null
+
+/** Runs ensureTablesExist once per process (Vercel never runs db:push). */
+export function ensureSchema(): Promise<void> {
+    if (!schemaReady) {
+        schemaReady = ensureTablesExist().catch((error) => {
+            schemaReady = null
+            throw error
+        })
+    }
+    return schemaReady
 }
 
 export async function initDatabase() {
@@ -307,6 +391,8 @@ export interface UserUsageRecord {
     outputTokens: number
     cost: number
     balanceAfter: number
+    imageCount: number
+    imageCost: number
 }
 
 export async function getOrCreateModelPrices(

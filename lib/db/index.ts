@@ -85,5 +85,5 @@ export {
     getUsers,
     getOrCreateUser,
     updateUserBalance,
-    deleteUser,
+    purgeUser,
 } from './users'

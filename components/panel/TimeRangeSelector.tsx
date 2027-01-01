@@ -22,7 +22,16 @@ import {
 } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { format } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+import { es, ptBR, zhCN } from 'date-fns/locale'
+
+const DATE_FNS_LOCALES: Record<string, typeof ptBR> = {
+    pt: ptBR,
+    zh: zhCN,
+    es,
+}
+
+const getDateFnsLocale = (language: string) =>
+    DATE_FNS_LOCALES[language.split('-')[0]]
 
 export type TimeRangeType =
     | 'today'
@@ -181,7 +190,7 @@ export default function TimeRangeSelector({
     const formatDate = (date?: Date) => {
         if (!date) return t('panel.timeRange.selectDate')
         return format(date, 'yyyy-MM-dd', {
-            locale: i18n.language === 'zh' ? zhCN : undefined,
+            locale: getDateFnsLocale(i18n.language),
         })
     }
 
@@ -291,11 +300,9 @@ export default function TimeRangeSelector({
                                                     : false
                                             }
                                             initialFocus
-                                            locale={
-                                                i18n.language === 'zh'
-                                                    ? zhCN
-                                                    : undefined
-                                            }
+                                            locale={getDateFnsLocale(
+                                                i18n.language
+                                            )}
                                         />
                                     </PopoverContent>
                                 </Popover>
@@ -343,11 +350,9 @@ export default function TimeRangeSelector({
                                                     : false
                                             }
                                             initialFocus
-                                            locale={
-                                                i18n.language === 'zh'
-                                                    ? zhCN
-                                                    : undefined
-                                            }
+                                            locale={getDateFnsLocale(
+                                                i18n.language
+                                            )}
                                         />
                                     </PopoverContent>
                                 </Popover>

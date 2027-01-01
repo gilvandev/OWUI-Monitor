@@ -1,7 +1,7 @@
 {
     "common": {
-        "appName": "OpenWebUI Monitor",
-        "description": "Usage monitoring and balance management platform for OpenWebUI",
+        "appName": "OWUI Monitor",
+        "description": "Usage monitoring and balance management for Open WebUI",
         "loading": "Loading...",
         "error": "Failed to load",
         "confirm": "Confirm",
@@ -20,7 +20,6 @@
         "notSet": "Not Set",
         "enterValue": "Enter Value"
     },
-
     "auth": {
         "accessToken": "Access Token",
         "accessTokenPlaceholder": "Please enter access token",
@@ -33,7 +32,6 @@
         "invalidToken": "Invalid access token",
         "loginSuccess": "Token verification successful"
     },
-
     "header": {
         "menu": {
             "copyApiKey": "Copy API KEY",
@@ -57,13 +55,8 @@
             "latestVersion": "Latest Version",
             "skipUpdate": "Skip Update",
             "goToUpdate": "Go to Update"
-        },
-        "language": {
-            "zh": "中",
-            "en": "EN"
         }
     },
-
     "home": {
         "features": {
             "models": {
@@ -80,7 +73,6 @@
             }
         }
     },
-
     "models": {
         "title": "Model Management",
         "description": "Manage price configurations for all available models.",
@@ -130,7 +122,9 @@
             },
             "perMsgPriceTooltip": "Set a negative value to charge by tokens instead of per message",
             "enterPrice": "Enter price",
-            "priceOverriddenByPerMsg": "Overridden by per message price"
+            "priceOverriddenByPerMsg": "Overridden by per message price",
+            "invalidNumber": "Please enter a valid number",
+            "nonePositiveNumber": "Please enter a valid positive number"
         },
         "testing": "Testing",
         "testComplete": "Test Complete",
@@ -139,7 +133,6 @@
         "testFailed": "Failed",
         "loading": "Loading model data..."
     },
-
     "users": {
         "title": "User Management",
         "description": "Manage user accounts and balances. You can view user details, adjust balances, or blacklist users.",
@@ -194,9 +187,15 @@
             "default": "There are no users to display at the moment.",
             "withFilter": "No users found matching \"{{filter}}\"."
         },
-        "loading": "Loading user data..."
+        "loading": "Loading user data...",
+        "purge": {
+            "button": "Delete permanently",
+            "title": "Delete user permanently",
+            "description": "All data of \"{{name}}\" will be erased: profile, balance, usage records and image charges. This cannot be undone. If the user chats again, a new record will be created with the initial balance.",
+            "typeToConfirm": "Type {{name}} to confirm",
+            "confirm": "Delete everything"
+        }
     },
-
     "records": {
         "title": "Usage Records",
         "description": "View detailed model usage records for all users, including usage time, tokens consumed, and costs.",
@@ -210,10 +209,10 @@
             "tokens": "Tokens",
             "cost": "Cost",
             "time": "Time",
-            "balance": "Balance"
+            "balance": "Balance",
+            "images": "Images"
         }
     },
-
     "update": {
         "newVersion": "New Version Available",
         "currentVersion": "Current Version",
@@ -223,7 +222,6 @@
         "skipUpdate": "Skip Update",
         "goToUpdate": "Go to Update"
     },
-
     "backup": {
         "title": "Data Migration",
         "description": "Export or import database backups for migration and recovery",
@@ -240,9 +238,8 @@
             "error": "Import failed"
         }
     },
-
     "panel": {
-        "header": "Usage Statistics Dashboard - OpenWebUI",
+        "header": "Usage Statistics Dashboard - OWUI Monitor",
         "title": "Usage Statistics",
         "byAmount": "By Amount",
         "byCount": "By Count",
@@ -263,7 +260,8 @@
         "modelUsage": {
             "title": "Model Usage",
             "total": "Total",
-            "others": "Others"
+            "others": "Others",
+            "share": "Share"
         },
         "userUsageChart": {
             "title": "User Usage",
@@ -280,7 +278,8 @@
                 "model": "Model",
                 "tokens": "Tokens",
                 "cost": "Cost",
-                "balance": "Balance"
+                "balance": "Balance",
+                "images": "Images"
             }
         },
         "description": "View model usage, user consumption data and detailed usage records.",
@@ -289,7 +288,8 @@
             "totalUsers": "Active Users",
             "totalCost": "Total Cost",
             "totalCalls": "Total Calls",
-            "totalTokens": "Total Tokens"
+            "totalTokens": "Total Tokens",
+            "totalImages": "Images Generated"
         },
         "report": {
             "daily": "Daily Report",
@@ -331,6 +331,10 @@
         "records": {
             "usageRecord": "Usage record",
             "exportRecord": "Export record"
-        }
+        },
+        "invalidNumber": "Please enter a valid number",
+        "invalidInput": "Invalid input",
+        "exceedsMaxValue": "Value cannot exceed {{max}}",
+        "balanceExceedsLimit": "Balance exceeds the maximum limit"
     }
 }

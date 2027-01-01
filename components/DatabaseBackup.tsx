@@ -53,7 +53,7 @@ export default function DatabaseBackup({
             const url = window.URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url
-            a.download = `openwebui_monitor_backup_${
+            a.download = `owui_monitor_backup_${
                 new Date().toISOString().split('T')[0]
             }.json`
             document.body.appendChild(a)

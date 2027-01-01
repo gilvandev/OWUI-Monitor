@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
-import { query } from '@/lib/db/client'
+import { ensureSchema, query } from '@/lib/db/client'
 import { verifyApiToken } from '@/lib/auth'
+
+function validTime(value: string | null): string | null {
+    return value && !isNaN(Date.parse(value)) ? value : null
+}
 
 export async function GET(request: Request) {
     const authError = verifyApiToken(request)
@@ -9,11 +13,10 @@ export async function GET(request: Request) {
     }
 
     try {
+        await ensureSchema()
         const { searchParams } = new URL(request.url)
-        const startTime = searchParams.get('startTime')
-        const endTime = searchParams.get('endTime')
-
-        console.log('Query params:', [startTime, endTime])
+        const startTime = validTime(searchParams.get('startTime'))
+        const endTime = validTime(searchParams.get('endTime'))
 
         const timeFilter =
             startTime && endTime
@@ -60,7 +63,8 @@ export async function GET(request: Request) {
                     `
         SELECT 
           COALESCE(SUM(input_tokens + output_tokens), 0) as total_tokens,
-          COUNT(*) as total_calls
+          COUNT(*) as total_calls,
+          COALESCE(SUM(image_count), 0) as total_images
         FROM user_usage_records
         ${timeFilter}
       `,
@@ -86,6 +90,7 @@ export async function GET(request: Request) {
             stats: {
                 totalTokens: parseInt(statsResult.rows[0].total_tokens),
                 totalCalls: parseInt(statsResult.rows[0].total_calls),
+                totalImages: parseInt(statsResult.rows[0].total_images),
             },
         }
 

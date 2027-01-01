@@ -15,6 +15,8 @@ interface UsageRecord {
     output_tokens: number
     cost: number
     balance_after: number
+    image_count?: number
+    image_cost?: number
 }
 
 interface TableParams {
@@ -58,10 +60,12 @@ const MobileCard = ({
                 </div>
                 <div className="text-right">
                     <div className="font-medium text-primary">
-                        ¥{Number(record.cost).toFixed(4)}
+                        {t('common.currency')}
+                        {Number(record.cost).toFixed(4)}
                     </div>
                     <div className="text-xs text-gray-500 mt-1">
-                        {t('panel.usageDetails.table.balance')}: ¥
+                        {t('panel.usageDetails.table.balance')}:{' '}
+                        {t('common.currency')}
                         {Number(record.balance_after).toFixed(4)}
                     </div>
                 </div>
@@ -77,13 +81,25 @@ const MobileCard = ({
                     </div>
                 </div>
                 <div className="shrink-0">
-                    <div className="text-xs text-gray-500 mb-1.5">Tokens</div>
+                    <div className="text-xs text-gray-500 mb-1.5">
+                        {t('panel.usageDetails.table.tokens')}
+                    </div>
                     <div className="text-sm text-gray-700 font-medium tabular-nums">
                         {(
                             record.input_tokens + record.output_tokens
                         ).toLocaleString()}
                     </div>
                 </div>
+                {Number(record.image_count) > 0 && (
+                    <div className="shrink-0">
+                        <div className="text-xs text-gray-500 mb-1.5">
+                            {t('panel.usageDetails.table.images')}
+                        </div>
+                        <div className="text-sm text-gray-700 font-medium tabular-nums">
+                            {record.image_count}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     )
@@ -156,6 +172,15 @@ export default function UsageRecordsTable({
             sorter: true,
             render: (_: unknown, record: UsageRecord) =>
                 (record.input_tokens + record.output_tokens).toLocaleString(),
+        },
+        {
+            title: t('panel.usageDetails.table.images'),
+            dataIndex: 'image_count',
+            key: 'image_count',
+            width: 80,
+            sorter: true,
+            render: (_: unknown, record: UsageRecord) =>
+                Number(record.image_count) > 0 ? record.image_count : '-',
         },
         {
             title: t('panel.usageDetails.table.cost'),

@@ -2,20 +2,13 @@
 
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { findLanguage } from '@/lib/languages'
 
 export default function HtmlLangWrapper() {
     const { i18n } = useTranslation()
 
     useEffect(() => {
-        // Update the HTML lang attribute when language changes
-        const langMap: Record<string, string> = {
-            en: 'en',
-            zh: 'zh-CN',
-            es: 'es',
-        }
-
-        const lang = langMap[i18n.language] || 'zh-CN'
-        document.documentElement.lang = lang
+        document.documentElement.lang = findLanguage(i18n.language).html
     }, [i18n.language])
 
     return null

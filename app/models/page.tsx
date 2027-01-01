@@ -11,7 +11,7 @@ import {
     UpOutlined,
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
-import Image from 'next/image'
+import ModelAvatar from '@/components/models/ModelAvatar'
 import { Button } from '@/components/ui/button'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
@@ -219,7 +219,7 @@ const TestProgressPanel = ({
                                                 }}
                                                 className="flex items-center gap-2 p-2 rounded-lg bg-muted/50"
                                             >
-                                                <Image
+                                                <ModelAvatar
                                                     src={model.imageUrl}
                                                     alt={model.name}
                                                     width={24}
@@ -279,12 +279,16 @@ export default function ModelsPage() {
                         Authorization: `Bearer ${token}`,
                     },
                 })
-                if (!response.ok) {
-                    throw new Error(t('error.model.failToFetchModels'))
+                const data = await response.json()
+                if (!response.ok || !Array.isArray(data)) {
+                    throw new Error(
+                        data?.error
+                            ? `${t('error.model.failToFetchModels')}: ${data.error}`
+                            : t('error.model.failToFetchModels')
+                    )
                 }
-                const data = (await response.json()) as ModelResponse[]
                 setModels(
-                    data.map((model: ModelResponse) => ({
+                    (data as ModelResponse[]).map((model) => ({
                         ...model,
                         input_price: model.input_price ?? 60,
                         output_price: model.output_price ?? 60,
@@ -518,7 +522,7 @@ export default function ModelsPage() {
                         onClick={() => handleTestSingleModel(record)}
                     >
                         {record.imageUrl && (
-                            <Image
+                            <ModelAvatar
                                 src={record.imageUrl}
                                 alt={record.name}
                                 width={32}
@@ -819,7 +823,7 @@ export default function ModelsPage() {
                     >
                         <div className="relative">
                             {record.imageUrl && (
-                                <Image
+                                <ModelAvatar
                                     src={record.imageUrl}
                                     alt={record.name}
                                     width={40}

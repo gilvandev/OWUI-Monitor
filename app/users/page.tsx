@@ -36,8 +36,7 @@ interface User {
 }
 
 interface TFunction {
-    (key: string): string
-    (key: string, options: { name: string }): string
+    (key: string, options?: Record<string, unknown>): string
 }
 
 const TABLE_STYLES = `
@@ -287,6 +286,97 @@ const BlockConfirmModal = ({
     )
 }
 
+const PurgeConfirmModal = ({
+    user,
+    onClose,
+    onConfirm,
+    t,
+}: {
+    user: User
+    onClose: () => void
+    onConfirm: () => Promise<void>
+    t: TFunction
+}) => {
+    const [confirmText, setConfirmText] = useState('')
+    const [submitting, setSubmitting] = useState(false)
+    const expected = user.email || user.name
+    const canConfirm = confirmText.trim() === expected && !submitting
+
+    return createPortal(
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center"
+            style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
+            onClick={onClose}
+        >
+            <motion.div
+                initial={{ scale: 0.95, opacity: 0, y: 20 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.95, opacity: 0, y: 20 }}
+                transition={{ type: 'spring', duration: 0.3 }}
+                className="w-full max-w-md mx-auto px-4"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="bg-card rounded-2xl border border-border/50 shadow-xl overflow-hidden">
+                    <div className="p-6 space-y-5">
+                        <div className="flex items-start gap-4">
+                            <div className="h-12 w-12 shrink-0 rounded-full flex items-center justify-center bg-destructive/10 text-destructive">
+                                <Trash2 className="w-6 h-6" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <h3 className="text-lg font-semibold mb-1">
+                                    {t('users.purge.title')}
+                                </h3>
+                                <p className="text-sm text-muted-foreground">
+                                    {t('users.purge.description', {
+                                        name: user.name,
+                                    })}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-sm text-muted-foreground">
+                                {t('users.purge.typeToConfirm', {
+                                    name: expected,
+                                })}
+                            </label>
+                            <input
+                                autoFocus
+                                value={confirmText}
+                                onChange={(e) => setConfirmText(e.target.value)}
+                                className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-destructive/30"
+                            />
+                        </div>
+
+                        <div className="flex gap-3">
+                            <button
+                                onClick={onClose}
+                                className="flex-1 px-4 py-2 rounded-xl bg-muted/60 hover:bg-muted/80 text-muted-foreground font-medium transition-colors"
+                            >
+                                {t('common.cancel')}
+                            </button>
+                            <button
+                                disabled={!canConfirm}
+                                onClick={async () => {
+                                    setSubmitting(true)
+                                    await onConfirm()
+                                }}
+                                className="flex-1 px-4 py-2 rounded-xl font-medium text-white transition-colors bg-destructive hover:bg-destructive/90 disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                                {t('users.purge.confirm')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </motion.div>
+        </motion.div>,
+        document.getElementById('modal-root') || document.body
+    )
+}
+
 const LoadingState = ({ t }: { t: TFunction }) => (
     <div className="flex flex-col items-center justify-center py-12 px-4">
         <div className="h-12 w-12 rounded-full border-4 border-primary/10 border-t-primary animate-spin mb-4" />
@@ -306,6 +396,7 @@ export default function UsersPage() {
     const [editingKey, setEditingKey] = useState<string>('')
     const [selectedUser, setSelectedUser] = useState<User | null>(null)
     const [userToDelete, setUserToDelete] = useState<User | null>(null)
+    const [userToPurge, setUserToPurge] = useState<User | null>(null)
     const [sortInfo, setSortInfo] = useState<{
         field: string | null
         order: 'ascend' | 'descend' | null
@@ -496,6 +587,61 @@ export default function UsersPage() {
         }
     }
 
+    const handlePurgeUser = async () => {
+        if (!userToPurge) return
+
+        try {
+            const token = localStorage.getItem('access_token')
+            const res = await fetch(
+                `/api/v1/users/${encodeURIComponent(userToPurge.id)}`,
+                {
+                    method: 'DELETE',
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            )
+
+            if (!res.ok) {
+                const error = await res.json().catch(() => ({}))
+                throw new Error(error.error)
+            }
+
+            if (userToPurge.deleted) {
+                setBlacklistTotal((prev) => Math.max(0, prev - 1))
+                fetchUsers(blacklistCurrentPage, true)
+            } else {
+                const maxPage = Math.max(1, Math.ceil((total - 1) / 20))
+                if (currentPage > maxPage) {
+                    setCurrentPage(maxPage)
+                } else {
+                    fetchUsers(currentPage, false)
+                }
+            }
+
+            toast.success(t('users.message.deleteSuccess'))
+        } catch (err) {
+            console.error('Failed to delete user:', err)
+            toast.error(t('users.message.deleteError'))
+        } finally {
+            setUserToPurge(null)
+        }
+    }
+
+    const PurgeButton = ({ record }: { record: User }) => (
+        <button
+            title={t('users.purge.button')}
+            aria-label={t('users.purge.button')}
+            onClick={(e) => {
+                e.stopPropagation()
+                setUserToPurge(record)
+            }}
+            className="shrink-0 p-2 rounded-md transition-colors text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10"
+        >
+            <Trash2 className="w-4 h-4" />
+        </button>
+    )
+
     const UserCard = ({ record }: { record: User }) => {
         return (
             <div
@@ -572,6 +718,7 @@ export default function UsersPage() {
                             </svg>
                         )}
                     </button>
+                    <PurgeButton record={record} />
                 </div>
 
                 <div className="mt-6">
@@ -671,15 +818,21 @@ export default function UsersPage() {
             {
                 title: t('users.actions'),
                 key: 'actions',
-                width: '48px',
+                width: '96px',
                 align: 'center',
                 render: (_, record) => (
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation()
-                            setUserToDelete(record)
-                        }}
-                        className={`
+                    <div className="flex items-center justify-center gap-1">
+                        <button
+                            title={
+                                record.deleted
+                                    ? t('users.blacklist.unblock')
+                                    : t('users.blacklist.block')
+                            }
+                            onClick={(e) => {
+                                e.stopPropagation()
+                                setUserToDelete(record)
+                            }}
+                            className={`
               p-2
               rounded-md
               transition-colors
@@ -689,37 +842,39 @@ export default function UsersPage() {
                       : 'text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted/40'
               }
             `}
-                    >
-                        {record.deleted ? (
-                            <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M12 15l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"
-                                />
-                            </svg>
-                        ) : (
-                            <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
-                                />
-                            </svg>
-                        )}
-                    </button>
+                        >
+                            {record.deleted ? (
+                                <svg
+                                    className="w-4 h-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M12 15l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"
+                                    />
+                                </svg>
+                            ) : (
+                                <svg
+                                    className="w-4 h-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+                                    />
+                                </svg>
+                            )}
+                        </button>
+                        <PurgeButton record={record} />
+                    </div>
                 ),
             },
         ]
@@ -732,7 +887,9 @@ export default function UsersPage() {
         const [searchValue, setSearchValue] = useState(searchText)
 
         const handleSearch = () => {
-            setSearchText(searchValue)
+            setCurrentPage(1)
+            setBlacklistCurrentPage(1)
+            setSearchText(searchValue.trim())
         }
 
         const handleClear = () => {
@@ -1025,6 +1182,17 @@ export default function UsersPage() {
                         user={userToDelete}
                         onClose={() => setUserToDelete(null)}
                         onConfirm={handleDeleteUser}
+                        t={t}
+                    />
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+                {userToPurge && (
+                    <PurgeConfirmModal
+                        user={userToPurge}
+                        onClose={() => setUserToPurge(null)}
+                        onConfirm={handlePurgeUser}
                         t={t}
                     />
                 )}

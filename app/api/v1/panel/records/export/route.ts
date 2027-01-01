@@ -1,6 +1,15 @@
-import { query } from '@/lib/db/client'
+import { ensureSchema, query } from '@/lib/db/client'
 import { NextResponse } from 'next/server'
 import { verifyApiToken } from '@/lib/auth'
+
+function csvField(value: unknown): string {
+    let text = String(value ?? '')
+    // Prevents spreadsheet formula injection from user-controlled names.
+    if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) {
+        text = `'${text}`
+    }
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
 
 export async function GET(req: Request) {
     const authError = verifyApiToken(req)
@@ -9,6 +18,7 @@ export async function GET(req: Request) {
     }
 
     try {
+        await ensureSchema()
         const records = await query(`
       SELECT 
         nickname,
@@ -16,6 +26,8 @@ export async function GET(req: Request) {
         model_name,
         input_tokens,
         output_tokens,
+        image_count,
+        image_cost,
         cost,
         balance_after
       FROM user_usage_records
@@ -28,23 +40,28 @@ export async function GET(req: Request) {
             'Model',
             'Input tokens',
             'Output tokens',
+            'Images',
+            'Image cost',
             'Cost',
             'Balance',
         ]
         const rows = records.rows.map((record) => [
             record.nickname,
-            new Date(record.use_time).toLocaleString(),
+            new Date(record.use_time).toISOString(),
             record.model_name,
             record.input_tokens,
             record.output_tokens,
+            record.image_count ?? 0,
+            Number(record.image_cost ?? 0).toFixed(4),
             Number(record.cost).toFixed(4),
             Number(record.balance_after).toFixed(4),
         ])
 
-        const csvContent = [
-            csvHeaders.join(','),
-            ...rows.map((row) => row.join(',')),
-        ].join('\n')
+        const csvContent =
+            '\uFEFF' +
+            [csvHeaders, ...rows]
+                .map((row) => row.map(csvField).join(','))
+                .join('\n')
 
         const responseHeaders = new Headers()
         responseHeaders.set('Content-Type', 'text/csv; charset=utf-8')

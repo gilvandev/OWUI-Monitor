@@ -85,9 +85,20 @@ const getPieOption = (
             },
             formatter: (params: any) => {
                 const percentage = ((params.value / total) * 100).toFixed(1)
+                const name = String(params.name).replace(
+                    /[&<>"']/g,
+                    (c) =>
+                        ({
+                            '&': '&amp;',
+                            '<': '&lt;',
+                            '>': '&gt;',
+                            '"': '&quot;',
+                            "'": '&#39;',
+                        })[c] as string
+                )
                 return `
           <div class="flex flex-col gap-1.5">
-            <div class="font-medium text-gray-800">${params.name}</div>
+            <div class="font-medium text-gray-800">${name}</div>
             <div class="flex items-center gap-2">
               <span class="inline-block w-2 h-2 rounded-full" style="background-color: ${
                   params.color
@@ -104,7 +115,7 @@ const getPieOption = (
               </span>
             </div>
             <div class="text-xs text-gray-500">
-              占 <span class="font-medium text-gray-700">${percentage}%</span>
+              ${t('panel.modelUsage.share')} <span class="font-medium text-gray-700">${percentage}%</span>
             </div>
           </div>
         `

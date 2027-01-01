@@ -1,0 +1,340 @@
+{
+    "common": {
+        "appName": "OWUI Monitor",
+        "description": "Monitoramento de uso e gestão de saldo para o Open WebUI",
+        "loading": "Carregando...",
+        "error": "Falha ao carregar",
+        "confirm": "Confirmar",
+        "cancel": "Cancelar",
+        "save": "Salvar",
+        "edit": "Editar",
+        "delete": "Excluir",
+        "close": "Fechar",
+        "back": "Voltar",
+        "currency": "R$ ",
+        "count": "",
+        "total": "Total",
+        "prev": "Anterior",
+        "next": "Próxima",
+        "page": "Página",
+        "notSet": "Não definido",
+        "enterValue": "Digite um valor"
+    },
+    "auth": {
+        "accessToken": "Token de acesso",
+        "accessTokenPlaceholder": "Digite o token de acesso",
+        "accessTokenHelp": "Variável de ambiente ACCESS_TOKEN",
+        "accessTokenRequired": "Digite o token de acesso",
+        "showToken": "Mostrar token",
+        "verifying": "Verificando...",
+        "verificationFailed": "Falha na verificação",
+        "unauthorized": "Não autorizado, faça login novamente",
+        "invalidToken": "Token de acesso inválido",
+        "loginSuccess": "Token verificado com sucesso"
+    },
+    "header": {
+        "menu": {
+            "copyApiKey": "Copiar API KEY",
+            "dataBackup": "Migração de dados",
+            "checkUpdate": "Verificar atualização",
+            "logout": "Sair",
+            "settings": "Configurações",
+            "title": "Opções"
+        },
+        "messages": {
+            "unauthorized": "Não autorizado, faça login novamente",
+            "apiKeyNotSet": "API key não definida ou falha ao carregar",
+            "apiKeyCopied": "API key copiada para a área de transferência",
+            "updateCheckFailed": "Falha ao verificar atualizações",
+            "latestVersion": "Você está na versão mais recente",
+            "getVersionFailed": "Falha ao obter o número da versão"
+        },
+        "update": {
+            "newVersion": "Nova versão disponível",
+            "currentVersion": "Versão atual",
+            "latestVersion": "Última versão",
+            "skipUpdate": "Pular",
+            "goToUpdate": "Atualizar"
+        }
+    },
+    "home": {
+        "features": {
+            "models": {
+                "title": "Modelos",
+                "description": "Gestão de preços"
+            },
+            "users": {
+                "title": "Usuários",
+                "description": "Gestão de saldo"
+            },
+            "stats": {
+                "title": "Uso",
+                "description": "Estatísticas e gráficos"
+            }
+        }
+    },
+    "models": {
+        "title": "Gestão de modelos",
+        "description": "Configure os preços de todos os modelos disponíveis.",
+        "testAll": "Testar todos os modelos",
+        "exportConfig": "Exportar",
+        "importConfig": "Importar",
+        "syncWithBaseModel": "Sincronizar com o modelo base",
+        "syncAllDerivedModels": "Sincronizar modelos derivados",
+        "syncSuccess": "Preço sincronizado com sucesso",
+        "syncFail": "Falha ao sincronizar o preço",
+        "syncAllSuccess": "Todos os modelos derivados foram sincronizados",
+        "syncAllFail": "Alguns modelos derivados não foram sincronizados",
+        "noBaseModel": "Este modelo não tem modelo base",
+        "baseModelNotFound": "Modelo base não encontrado",
+        "noDerivedModels": "Nenhum modelo derivado encontrado",
+        "syncing": "Sincronizando",
+        "syncTooltip": "Copia os preços dos modelos base para todos os modelos derivados deles.",
+        "testTooltip": "Clique no ícone de um modelo para testá-lo individualmente. O resultado aparece no canto superior direito do ícone.",
+        "test": {
+            "status": {
+                "valid": "Válido",
+                "invalid": "Inválido",
+                "pending": "Pendente",
+                "testing": "Testando",
+                "complete": "Concluído"
+            },
+            "progress": {
+                "title": "Progresso do teste",
+                "detail": "Clique no cartão para ver detalhes"
+            },
+            "result": {
+                "success": "Modelos válidos",
+                "failed": "Modelos inválidos",
+                "complete": "Teste concluído, clique no cartão para ver detalhes"
+            }
+        },
+        "table": {
+            "name": "Modelo",
+            "inputPrice": "Preço de entrada R$ / M tokens",
+            "outputPrice": "Preço de saída R$ / M tokens",
+            "perMsgPrice": "Preço por mensagem R$ / mensagem",
+            "notSet": "Não definido",
+            "mobile": {
+                "inputPrice": "Entrada",
+                "outputPrice": "Saída",
+                "perMsgPrice": "Por mensagem"
+            },
+            "perMsgPriceTooltip": "Use um valor negativo para cobrar por tokens em vez de por mensagem",
+            "enterPrice": "Digite o preço",
+            "priceOverriddenByPerMsg": "Substituído pelo preço por mensagem",
+            "invalidNumber": "Digite um n?mero v?lido",
+            "nonePositiveNumber": "Digite um n?mero positivo v?lido"
+        },
+        "testing": "Testando",
+        "testComplete": "Teste concluído",
+        "testingModels": "Testando modelos",
+        "testSuccess": "Sucesso",
+        "testFailed": "Falha",
+        "loading": "Carregando modelos..."
+    },
+    "users": {
+        "title": "Gestão de usuários",
+        "description": "Gerencie contas e saldos. Você pode ver detalhes, ajustar saldos, bloquear usuários ou excluí-los definitivamente.",
+        "userInfo": "Usuário",
+        "balance": "Saldo",
+        "id": "ID",
+        "name": "Nome",
+        "email": "E-mail",
+        "role": "Função",
+        "userDetails": "Detalhes do usuário",
+        "nickname": "Apelido",
+        "message": {
+            "updateBalance": {
+                "success": "Saldo atualizado com sucesso",
+                "error": "Falha ao atualizar o saldo"
+            },
+            "fetchUsersError": "Falha ao carregar a lista de usuários",
+            "invalidNumber": "Digite um número válido",
+            "deleteSuccess": "Usuário e todos os seus dados foram excluídos",
+            "deleteError": "Falha ao excluir o usuário",
+            "blockSuccess": "Usuário bloqueado com sucesso",
+            "blockError": "Falha ao bloquear o usuário",
+            "unblockSuccess": "Usuário desbloqueado com sucesso",
+            "unblockError": "Falha ao desbloquear o usuário",
+            "fetchError": "Falha ao carregar a lista de usuários"
+        },
+        "actions": "Ações",
+        "deleteConfirm": {
+            "title": "Confirmar exclusão",
+            "description": "Tem certeza de que deseja excluir \"{{name}}\"? Esta ação não pode ser desfeita e todos os dados relacionados serão apagados."
+        },
+        "purge": {
+            "button": "Excluir definitivamente",
+            "title": "Excluir usuário definitivamente",
+            "description": "Todos os dados de \"{{name}}\" serão apagados: cadastro, saldo, registros de uso e cobranças de imagens. Esta ação não pode ser desfeita. Se o usuário voltar a conversar, um novo cadastro será criado com o saldo inicial.",
+            "typeToConfirm": "Digite {{name}} para confirmar",
+            "confirm": "Excluir tudo"
+        },
+        "total": "Total de",
+        "totalRecords": "registros",
+        "search": "Buscar",
+        "searchPlaceholder": "Buscar por nome, e-mail ou ID...",
+        "pressEnter": "Pressione Enter para buscar",
+        "blacklist": {
+            "title": "Usuários bloqueados",
+            "block": "Bloquear",
+            "unblock": "Desbloquear",
+            "blockConfirm": {
+                "title": "Confirmar bloqueio",
+                "description": "Tem certeza de que deseja bloquear \"{{name}}\"? O usuário não poderá usar o serviço enquanto estiver bloqueado."
+            },
+            "unblockConfirm": {
+                "title": "Confirmar desbloqueio",
+                "description": "Tem certeza de que deseja desbloquear \"{{name}}\"? O usuário voltará a poder usar o serviço."
+            }
+        },
+        "noResults": {
+            "title": "Nenhum usuário encontrado",
+            "default": "Ainda não há usuários para exibir.",
+            "withFilter": "Nenhum usuário corresponde a \"{{filter}}\"."
+        },
+        "loading": "Carregando usuários..."
+    },
+    "records": {
+        "title": "Registros de uso",
+        "description": "Veja os registros detalhados de uso de todos os usuários: horário, tokens consumidos e custos.",
+        "export": "Exportar registros",
+        "dateRange": "Período",
+        "input": "Entrada",
+        "output": "Saída",
+        "columns": {
+            "user": "Usuário",
+            "model": "Modelo",
+            "tokens": "Tokens",
+            "cost": "Custo",
+            "time": "Horário",
+            "balance": "Saldo",
+            "images": "Imagens"
+        }
+    },
+    "update": {
+        "newVersion": "Nova versão disponível",
+        "currentVersion": "Versão atual",
+        "latestVersion": "Última versão",
+        "ignore": "Ignorar",
+        "update": "Atualizar",
+        "skipUpdate": "Pular",
+        "goToUpdate": "Atualizar"
+    },
+    "backup": {
+        "title": "Migração de dados",
+        "description": "Exporte ou importe backups do banco de dados para migração e recuperação",
+        "export": {
+            "title": "Exportar dados",
+            "description": "Salva os dados atuais em um arquivo de backup",
+            "success": "Exportação concluída",
+            "error": "Falha na exportação"
+        },
+        "import": {
+            "title": "Importar dados",
+            "description": "Restaura os dados a partir de um arquivo de backup (substitui os dados atuais)",
+            "success": "Importação concluída",
+            "error": "Falha na importação"
+        }
+    },
+    "panel": {
+        "header": "Painel de estatísticas de uso - OWUI Monitor",
+        "title": "Estatísticas de uso",
+        "byAmount": "Por valor",
+        "byCount": "Por quantidade",
+        "timeRange": {
+            "title": "Período",
+            "timeOptions": {
+                "day": "Hoje",
+                "week": "Semana",
+                "month": "Mês",
+                "30Days": "30 dias",
+                "all": "Tudo",
+                "custom": "Personalizado"
+            },
+            "customRange": "Período personalizado",
+            "selectTimeRange": "Selecione o período",
+            "selectDate": "Selecione a data"
+        },
+        "modelUsage": {
+            "title": "Uso por modelo",
+            "total": "Total",
+            "others": "Outros",
+            "share": "Participação"
+        },
+        "userUsageChart": {
+            "title": "Uso por usuário",
+            "yaxis": {
+                "byAmount": "Valor gasto",
+                "byCount": "Quantidade de uso"
+            }
+        },
+        "usageDetails": {
+            "title": "Detalhes de uso",
+            "table": {
+                "user": "Usuário",
+                "time": "Horário",
+                "model": "Modelo",
+                "tokens": "Tokens",
+                "cost": "Custo",
+                "balance": "Saldo",
+                "images": "Imagens"
+            }
+        },
+        "description": "Veja o uso dos modelos, o consumo dos usuários e os registros detalhados.",
+        "overview": {
+            "totalModels": "Modelos usados",
+            "totalUsers": "Usuários ativos",
+            "totalCost": "Custo total",
+            "totalCalls": "Total de chamadas",
+            "totalTokens": "Total de tokens",
+            "totalImages": "Imagens geradas"
+        },
+        "report": {
+            "daily": "Relatório do dia",
+            "weekly": "Relatório da semana",
+            "monthly": "Relatório do mês",
+            "thirtyDays": "Relatório de 30 dias",
+            "overall": "Relatório geral",
+            "custom": "Relatório do período",
+            "mostUsedModel": "Modelo mais usado",
+            "topUser": "Usuário com maior uso",
+            "usageCount": "{{count}} vezes",
+            "spentAmount": "R$ {{amount}} gastos"
+        }
+    },
+    "error": {
+        "invalidNumber": "Digite um número válido",
+        "model": {
+            "failToFetchModels": "Falha ao carregar os modelos",
+            "unknownError": "Erro desconhecido",
+            "failToFetchApiKey": "Falha ao obter a API KEY",
+            "ApiKeyNotConfigured": "API KEY não configurada",
+            "ApiKeyNotFetched": "API KEY não obtida",
+            "nonePositiveNumber": "Digite um número positivo válido",
+            "invalidNumber": "Digite um número válido",
+            "priceUpdateFail": "Falha ao atualizar o preço",
+            "priceUpdateSuccess": "Preço atualizado com sucesso",
+            "invalidImportFormat": "Formato de importação inválido",
+            "batchPriceUpdateFail": "Falha na atualização de preços em lote",
+            "serverResponse": "Resposta do servidor",
+            "updateSuccess": "Atualização concluída",
+            "numberOfModelPrice": "preço(s) de modelo",
+            "failToImport": "Falha na importação",
+            "failToExport": "Falha na exportação",
+            "failToTest": "Falha no teste",
+            "failToTestWithoutApiKey": "API Key não obtida, não é possível testar"
+        },
+        "panel": {
+            "fetchUsageDataFail": "Falha ao carregar os dados de uso"
+        },
+        "records": {
+            "usageRecord": "Registro de uso",
+            "exportRecord": "Exportar registros"
+        },
+        "invalidInput": "Valor inv?lido",
+        "exceedsMaxValue": "O valor n?o pode ser maior que {{max}}",
+        "balanceExceedsLimit": "O saldo excede o limite m?ximo"
+    }
+}

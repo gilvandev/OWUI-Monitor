@@ -46,6 +46,7 @@ interface UsageData {
     stats?: {
         totalTokens: number
         totalCalls: number
+        totalImages?: number
     }
 }
 
@@ -58,6 +59,8 @@ interface UsageRecord {
     output_tokens: number
     cost: number
     balance_after: number
+    image_count?: number
+    image_cost?: number
 }
 
 interface TableParams {
@@ -129,7 +132,11 @@ export default function PanelPage() {
             const data = await response.json()
             setUsageData(data)
 
-            if (timeRangeType === 'all') {
+            if (
+                timeRangeType === 'all' &&
+                data.timeRange?.minTime &&
+                data.timeRange?.maxTime
+            ) {
                 const minTime = new Date(data.timeRange.minTime)
                 const maxTime = new Date(data.timeRange.maxTime)
                 setAvailableTimeRange({ minTime, maxTime })
@@ -187,6 +194,7 @@ export default function PanelPage() {
                 }
             )
             const data = await response.json()
+            if (!response.ok) throw new Error(data.error)
 
             setRecords(data.records)
             setTableParams({
@@ -205,26 +213,37 @@ export default function PanelPage() {
 
     useEffect(() => {
         const loadInitialData = async () => {
-            const token = localStorage.getItem('access_token')
-            const response = await fetch('/api/v1/panel/usage', {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            })
-            const data = await response.json()
+            try {
+                const token = localStorage.getItem('access_token')
+                const response = await fetch('/api/v1/panel/usage', {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                })
+                const data = await response.json()
+                if (!response.ok) throw new Error(data.error)
 
-            const minTime = dayjs(data.timeRange.minTime)
-                .startOf('day')
-                .toDate()
-            const maxTime = dayjs(data.timeRange.maxTime).endOf('day').toDate()
-            setAvailableTimeRange({ minTime, maxTime })
+                // With no records yet the range is null: fall back to today.
+                const minTime = dayjs(data.timeRange?.minTime || undefined)
+                    .startOf('day')
+                    .toDate()
+                const maxTime = dayjs(data.timeRange?.maxTime || undefined)
+                    .endOf('day')
+                    .toDate()
+                setAvailableTimeRange({ minTime, maxTime })
 
-            const allTimeRange: [Date, Date] = [minTime, maxTime]
-            setDateRange(allTimeRange)
-            setTimeRangeType('all')
+                const allTimeRange: [Date, Date] = [minTime, maxTime]
+                setDateRange(allTimeRange)
+                setTimeRangeType('all')
 
-            await fetchUsageData(allTimeRange)
-            await fetchRecords(tableParams, allTimeRange)
+                await fetchUsageData(allTimeRange)
+                await fetchRecords(tableParams, allTimeRange)
+            } catch (error) {
+                console.error(t('error.panel.fetchUsageDataFail'), error)
+                message.error(t('error.panel.fetchUsageDataFail'))
+                setLoading(false)
+                setTableLoading(false)
+            }
         }
 
         loadInitialData()
@@ -366,7 +385,7 @@ export default function PanelPage() {
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+                                <div className="grid grid-cols-2 md:grid-cols-6 gap-6">
                                     <div className="col-span-2 md:col-span-1 space-y-2">
                                         <p className="text-sm font-medium text-muted-foreground">
                                             {t('panel.overview.totalCost')}
@@ -409,6 +428,20 @@ export default function PanelPage() {
                                                 : formatNumber(
                                                       usageData.stats
                                                           ?.totalTokens || 0
+                                                  )}
+                                        </p>
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <p className="text-sm font-medium text-muted-foreground">
+                                            {t('panel.overview.totalImages')}
+                                        </p>
+                                        <p className="text-2xl font-bold text-sky-600">
+                                            {loading
+                                                ? '-'
+                                                : formatNumber(
+                                                      usageData.stats
+                                                          ?.totalImages || 0
                                                   )}
                                         </p>
                                     </div>

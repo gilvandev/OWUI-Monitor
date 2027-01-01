@@ -19,8 +19,8 @@ const geistMono = localFont({
 })
 
 export const metadata: Metadata = {
-    title: 'OpenWebUI Monitor',
-    description: 'Monitor and analyze your OpenWebUI usage data',
+    title: 'OWUI Monitor',
+    description: 'Monitoramento de uso e gestão de saldo para o Open WebUI',
 }
 
 export default function RootLayout({
@@ -29,7 +29,7 @@ export default function RootLayout({
     children: React.ReactNode
 }) {
     return (
-        <html lang="zh-CN">
+        <html lang="pt-BR">
             <body>
                 <div id="modal-root" className="relative z-[100]" />
                 <I18nProvider>

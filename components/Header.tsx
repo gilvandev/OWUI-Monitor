@@ -17,7 +17,7 @@ import {
     ChevronDown,
 } from 'lucide-react'
 import DatabaseBackup from './DatabaseBackup'
-import { APP_VERSION } from '@/lib/version'
+import { APP_VERSION, GITHUB_REPO } from '@/lib/version'
 import { usePathname, useRouter } from 'next/navigation'
 import {
     Dialog,
@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button'
 import { createRoot } from 'react-dom/client'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
+import { LANGUAGES, findLanguage } from '@/lib/languages'
 import { FiDatabase, FiUsers, FiBarChart2 } from 'react-icons/fi'
 
 export default function Header() {
@@ -46,6 +47,13 @@ export default function Header() {
         localStorage.setItem('language', newLang)
     }
 
+    const currentLanguage = findLanguage(i18n.language)
+    const languageItems = LANGUAGES.map((lang) => ({
+        key: lang.code,
+        label: lang.label,
+        onClick: () => handleLanguageChange(lang.code),
+    }))
+
     const isTokenPage = pathname === '/token'
 
     if (isTokenPage) {
@@ -58,38 +66,15 @@ export default function Header() {
                         </div>
                         <Dropdown
                             menu={{
-                                items: [
-                                    {
-                                        key: 'en',
-                                        label: 'English',
-                                        onClick: () =>
-                                            handleLanguageChange('en'),
-                                    },
-                                    {
-                                        key: 'zh',
-                                        label: '简体中文',
-                                        onClick: () =>
-                                            handleLanguageChange('zh'),
-                                    },
-                                    {
-                                        key: 'es',
-                                        label: 'Español',
-                                        onClick: () =>
-                                            handleLanguageChange('es'),
-                                    },
-                                ],
-                                selectedKeys: [i18n.language],
+                                items: languageItems,
+                                selectedKeys: [currentLanguage.code],
                             }}
                             trigger={['click']}
                         >
                             <button className="p-2 rounded-lg hover:bg-gray-50/80 transition-colors relative group flex items-center gap-1">
                                 <Globe className="w-5 h-5 text-gray-600 group-hover:text-blue-500 transition-colors" />
                                 <span className="text-xs font-medium text-gray-600 group-hover:text-blue-500 transition-colors">
-                                    {i18n.language === 'zh'
-                                        ? t('header.language.zh')
-                                        : i18n.language === 'es'
-                                          ? t('header.language.es')
-                                          : t('header.language.en')}
+                                    {currentLanguage.short}
                                 </span>
                                 <ChevronDown className="w-3 h-3 text-gray-600 group-hover:text-blue-500 transition-colors" />
                             </button>
@@ -161,7 +146,7 @@ export default function Header() {
         setIsCheckingUpdate(true)
         try {
             const response = await fetch(
-                'https://api.github.com/repos/variantconst/openwebui-monitor/releases/latest'
+                `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
             )
             const data = await response.json()
             const latestVersion = data.tag_name
@@ -193,7 +178,7 @@ export default function Header() {
 
                         const handleUpdate = () => {
                             window.open(
-                                'https://github.com/VariantConst/OpenWebUI-Monitor/releases/latest',
+                                `https://github.com/${GITHUB_REPO}/releases/latest`,
                                 '_blank'
                             )
                             handleClose()
@@ -354,24 +339,8 @@ export default function Header() {
             icon: <Globe className="w-5 h-5" />,
             dropdown: {
                 menu: {
-                    items: [
-                        {
-                            key: 'en',
-                            label: 'English',
-                            onClick: () => handleLanguageChange('en'),
-                        },
-                        {
-                            key: 'zh',
-                            label: '简体中文',
-                            onClick: () => handleLanguageChange('zh'),
-                        },
-                        {
-                            key: 'es',
-                            label: 'Español',
-                            onClick: () => handleLanguageChange('es'),
-                        },
-                    ],
-                    selectedKeys: [i18n.language],
+                    items: languageItems,
+                    selectedKeys: [currentLanguage.code],
                 },
                 trigger: ['click'] as const,
             },

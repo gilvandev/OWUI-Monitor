@@ -1,7 +1,7 @@
 {
     "common": {
-        "appName": "OpenWebUI Monitor",
-        "description": "Plataforma de monitoreo de uso y gestión de saldos para OpenWebUI",
+        "appName": "OWUI Monitor",
+        "description": "Monitoreo de uso y gesti?n de saldo para Open WebUI",
         "loading": "Cargando...",
         "error": "Error al cargar",
         "confirm": "Confirmar",
@@ -20,7 +20,6 @@
         "notSet": "No Establecido",
         "enterValue": "Ingrese Valor"
     },
-
     "auth": {
         "accessToken": "Token de Acceso",
         "accessTokenPlaceholder": "Por favor ingrese el token de acceso",
@@ -33,7 +32,6 @@
         "invalidToken": "Token de acceso inválido",
         "loginSuccess": "Verificación de token exitosa"
     },
-
     "header": {
         "menu": {
             "copyApiKey": "Copiar API KEY",
@@ -57,14 +55,8 @@
             "latestVersion": "Última Versión",
             "skipUpdate": "Omitir Actualización",
             "goToUpdate": "Ir a Actualizar"
-        },
-        "language": {
-            "zh": "中",
-            "en": "EN",
-            "es": "ES"
         }
     },
-
     "home": {
         "features": {
             "models": {
@@ -81,7 +73,6 @@
             }
         }
     },
-
     "models": {
         "title": "Gestión de Modelos",
         "description": "Gestione las configuraciones de precios para todos los modelos disponibles.",
@@ -131,7 +122,9 @@
             },
             "perMsgPriceTooltip": "Establezca un valor negativo para cobrar por tokens en lugar de por mensaje",
             "enterPrice": "Ingrese precio",
-            "priceOverriddenByPerMsg": "Sobrescrito por precio por mensaje"
+            "priceOverriddenByPerMsg": "Sobrescrito por precio por mensaje",
+            "invalidNumber": "Introduzca un n?mero v?lido",
+            "nonePositiveNumber": "Introduzca un n?mero positivo v?lido"
         },
         "testing": "Probando",
         "testComplete": "Prueba Completa",
@@ -140,7 +133,6 @@
         "testFailed": "Fallido",
         "loading": "Cargando datos de modelos..."
     },
-
     "users": {
         "title": "Gestión de Usuarios",
         "description": "Gestione cuentas de usuario y saldos. Puede ver detalles de usuario, ajustar saldos o bloquear usuarios.",
@@ -195,9 +187,15 @@
             "default": "No hay usuarios para mostrar en este momento.",
             "withFilter": "No se encontraron usuarios que coincidan con \"{{filter}}\"."
         },
-        "loading": "Cargando datos de usuarios..."
+        "loading": "Cargando datos de usuarios...",
+        "purge": {
+            "button": "Eliminar definitivamente",
+            "title": "Eliminar usuario definitivamente",
+            "description": "Se borrar?n todos los datos de \"{{name}}\": perfil, saldo, registros de uso y cobros de im?genes. Esta acci?n no se puede deshacer. Si el usuario vuelve a chatear, se crear? un nuevo registro con el saldo inicial.",
+            "typeToConfirm": "Escriba {{name}} para confirmar",
+            "confirm": "Eliminar todo"
+        }
     },
-
     "records": {
         "title": "Registros de Uso",
         "description": "Vea registros detallados de uso de modelos para todos los usuarios, incluido el tiempo de uso, tokens consumidos y costos.",
@@ -211,10 +209,10 @@
             "tokens": "Tokens",
             "cost": "Costo",
             "time": "Tiempo",
-            "balance": "Saldo"
+            "balance": "Saldo",
+            "images": "Im?genes"
         }
     },
-
     "update": {
         "newVersion": "Nueva Versión Disponible",
         "currentVersion": "Versión Actual",
@@ -224,7 +222,6 @@
         "skipUpdate": "Omitir Actualización",
         "goToUpdate": "Ir a Actualizar"
     },
-
     "backup": {
         "title": "Migración de Datos",
         "description": "Exporte o importe copias de seguridad de la base de datos para migración y recuperación",
@@ -241,9 +238,8 @@
             "error": "Error en la importación"
         }
     },
-
     "panel": {
-        "header": "Panel de Estadísticas de Uso - OpenWebUI",
+        "header": "Panel de estad?sticas de uso - OWUI Monitor",
         "title": "Estadísticas de Uso",
         "byAmount": "Por Monto",
         "byCount": "Por Cantidad",
@@ -264,7 +260,8 @@
         "modelUsage": {
             "title": "Uso de Modelos",
             "total": "Total",
-            "others": "Otros"
+            "others": "Otros",
+            "share": "Proporci?n"
         },
         "userUsageChart": {
             "title": "Uso de Usuarios",
@@ -281,7 +278,8 @@
                 "model": "Modelo",
                 "tokens": "Tokens",
                 "cost": "Costo",
-                "balance": "Saldo"
+                "balance": "Saldo",
+                "images": "Im?genes"
             }
         },
         "description": "Vea el uso de modelos, datos de consumo de usuarios y registros de uso detallados.",
@@ -290,7 +288,8 @@
             "totalUsers": "Usuarios Activos",
             "totalCost": "Costo Total",
             "totalCalls": "Llamadas Totales",
-            "totalTokens": "Tokens Totales"
+            "totalTokens": "Tokens Totales",
+            "totalImages": "Im?genes generadas"
         },
         "report": {
             "daily": "Reporte Diario",
@@ -334,6 +333,8 @@
             "exportRecord": "Exportar registro"
         },
         "exceedsMaxValue": "El valor ingresado no puede exceder {{max}}",
-        "balanceExceedsLimit": "El saldo excede el límite máximo"
+        "balanceExceedsLimit": "El saldo excede el límite máximo",
+        "invalidNumber": "Introduzca un n?mero v?lido",
+        "invalidInput": "Entrada inv?lida"
     }
 }

@@ -1,4 +1,4 @@
-import { query } from '@/lib/db/client'
+import { ensureSchema, query } from '@/lib/db/client'
 import { NextResponse } from 'next/server'
 import { verifyApiToken } from '@/lib/auth'
 
@@ -9,7 +9,11 @@ export async function GET(req: Request) {
     }
 
     try {
+        await ensureSchema()
         const users = await query('SELECT * FROM users ORDER BY id')
+        const imageCharges = await query(
+            'SELECT * FROM image_charges ORDER BY created_at'
+        )
         const modelPrices = await query(
             'SELECT * FROM model_prices ORDER BY id'
         )
@@ -23,6 +27,7 @@ export async function GET(req: Request) {
             data: {
                 users: users.rows,
                 model_prices: modelPrices.rows,
+                image_charges: imageCharges.rows,
                 user_usage_records: records.rows,
             },
         }
@@ -31,7 +36,7 @@ export async function GET(req: Request) {
         headers.set('Content-Type', 'application/json')
         headers.set(
             'Content-Disposition',
-            `attachment; filename=openwebui_monitor_backup_${
+            `attachment; filename=owui_monitor_backup_${
                 new Date().toISOString().split('T')[0]
             }.json`
         )

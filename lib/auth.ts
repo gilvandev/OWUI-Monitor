@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-const ACCESS_TOKEN = process.env.ACCESS_TOKEN
+const ACCESS_TOKEN = process.env.ACCESS_TOKEN?.trim()
 
 export function verifyApiToken(req: Request) {
     if (!ACCESS_TOKEN) {
@@ -12,7 +12,7 @@ export function verifyApiToken(req: Request) {
     }
 
     const authHeader = req.headers.get('authorization')
-    const token = authHeader?.replace('Bearer ', '')
+    const token = authHeader?.replace(/^Bearer\s+/i, '').trim()
 
     if (!token || token !== ACCESS_TOKEN) {
         console.log('Unauthorized access attempt')
