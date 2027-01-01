@@ -34,3 +34,34 @@ jobs:
               with:
                   python-version: '3.11'
             - run: python -m py_compile resources/functions/usage_monitor.py
+
+    # Boots the real image against PostgreSQL 15 to catch startup problems
+    # (permissions, missing files) before a release publishes it.
+    docker-smoke:
+        runs-on: ubuntu-latest
+        services:
+            db:
+                image: postgres:15-alpine
+                env:
+                    POSTGRES_USER: postgres
+                    POSTGRES_PASSWORD: ci
+                    POSTGRES_DB: postgres
+                ports: ['5432:5432']
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s --health-timeout 5s --health-retries 10
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: docker/setup-buildx-action@v3
+
+            - name: Build image
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  load: true
+                  tags: owui-monitor:ci
+                  cache-from: type=gha,scope=linux-amd64
+
+            - name: Smoke test
+              run: sh scripts/docker-smoke.sh owui-monitor:ci

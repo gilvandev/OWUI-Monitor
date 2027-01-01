@@ -1,0 +1,29 @@
+name: Smoke test a published image
+
+on:
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: Image tag on ghcr.io/gilvandev/owui-monitor
+                required: true
+                default: latest
+
+permissions:
+    contents: read
+
+jobs:
+    smoke:
+        runs-on: ubuntu-latest
+        services:
+            db:
+                image: postgres:15-alpine
+                env:
+                    POSTGRES_PASSWORD: ci
+                ports: ['5432:5432']
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s --health-timeout 5s --health-retries 10
+        steps:
+            - uses: actions/checkout@v4
+            - run: docker pull ghcr.io/gilvandev/owui-monitor:${{ inputs.tag }}
+            - run: sh scripts/docker-smoke.sh ghcr.io/gilvandev/owui-monitor:${{ inputs.tag }}
