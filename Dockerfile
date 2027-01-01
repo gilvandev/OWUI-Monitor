@@ -1,5 +1,10 @@
 FROM node:24-alpine
 
+LABEL org.opencontainers.image.source="https://github.com/gilvandev/OWUI-Monitor" \
+      org.opencontainers.image.title="OWUI Monitor" \
+      org.opencontainers.image.description="Monitoramento de uso, saldo e cobrança de imagens para o Open WebUI" \
+      org.opencontainers.image.licenses="MIT"
+
 WORKDIR /app
 
 RUN apk add --no-cache \

@@ -4,7 +4,13 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { FiDatabase, FiUsers, FiBarChart2, FiGithub } from 'react-icons/fi'
 import { CloseOutlined } from '@ant-design/icons'
-import { APP_VERSION } from '@/lib/version'
+import {
+    APP_VERSION,
+    GITHUB_URL,
+    RELEASES_URL,
+    fetchLatestVersion,
+    isNewerVersion,
+} from '@/lib/version'
 import { message } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
@@ -19,20 +25,16 @@ export default function HomePage() {
     useEffect(() => {
         const checkUpdate = async () => {
             try {
-                const response = await fetch(
-                    'https://api.github.com/repos/variantconst/openwebui-monitor/releases/latest'
-                )
-                const data = await response.json()
-                const latestVer = data.tag_name
+                const latestVer = await fetchLatestVersion()
                 if (!latestVer) {
                     return
                 }
 
-                const currentVer = APP_VERSION.replace(/^v/, '')
-                const newVer = latestVer.replace(/^v/, '')
-
                 const ignoredVersion = localStorage.getItem('ignoredVersion')
-                if (currentVer !== newVer && ignoredVersion !== latestVer) {
+                if (
+                    isNewerVersion(latestVer, APP_VERSION) &&
+                    ignoredVersion !== latestVer
+                ) {
                     setLatestVersion(latestVer)
                     setIsUpdateVisible(true)
                 }
@@ -45,10 +47,7 @@ export default function HomePage() {
     }, [t])
 
     const handleUpdate = () => {
-        window.open(
-            'https://github.com/VariantConst/OpenWebUI-Monitor/releases/latest',
-            '_blank'
-        )
+        window.open(RELEASES_URL, '_blank', 'noopener,noreferrer')
         setIsUpdateVisible(false)
     }
 
@@ -236,7 +235,8 @@ export default function HomePage() {
                     className="py-8 text-center"
                 >
                     <a
-                        href="https://github.com/VariantConst/OpenWebUI-Monitor"
+                        href={GITHUB_URL}
+                        aria-label="GitHub"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex p-2 text-slate-400 hover:text-slate-600 transition-colors"

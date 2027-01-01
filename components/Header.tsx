@@ -17,7 +17,12 @@ import {
     ChevronDown,
 } from 'lucide-react'
 import DatabaseBackup from './DatabaseBackup'
-import { APP_VERSION, GITHUB_REPO } from '@/lib/version'
+import {
+    APP_VERSION,
+    RELEASES_URL,
+    fetchLatestVersion,
+    isNewerVersion,
+} from '@/lib/version'
 import { usePathname, useRouter } from 'next/navigation'
 import {
     Dialog,
@@ -145,20 +150,13 @@ export default function Header() {
 
         setIsCheckingUpdate(true)
         try {
-            const response = await fetch(
-                `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
-            )
-            const data = await response.json()
-            const latestVersion = data.tag_name
+            const latestVersion = await fetchLatestVersion()
 
             if (!latestVersion) {
                 throw new Error(t('header.messages.getVersionFailed'))
             }
 
-            const currentVer = APP_VERSION.replace(/^v/, '')
-            const latestVer = latestVersion.replace(/^v/, '')
-
-            if (currentVer === latestVer) {
+            if (!isNewerVersion(latestVersion, APP_VERSION)) {
                 toast.success(
                     `${t('header.messages.latestVersion')} v${APP_VERSION}`
                 )
@@ -178,8 +176,9 @@ export default function Header() {
 
                         const handleUpdate = () => {
                             window.open(
-                                `https://github.com/${GITHUB_REPO}/releases/latest`,
-                                '_blank'
+                                RELEASES_URL,
+                                '_blank',
+                                'noopener,noreferrer'
                             )
                             handleClose()
                         }
