@@ -15,8 +15,11 @@ import {
     X,
     Settings,
     ChevronDown,
+    Coins,
 } from 'lucide-react'
 import DatabaseBackup from './DatabaseBackup'
+import CurrencySettingsDialog from './CurrencySettingsDialog'
+import { useCurrency } from './CurrencyProvider'
 import {
     APP_VERSION,
     RELEASES_URL,
@@ -44,6 +47,8 @@ export default function Header() {
     const router = useRouter()
     const [isMenuOpen, setIsMenuOpen] = useState(false)
     const [isBackupModalOpen, setIsBackupModalOpen] = useState(false)
+    const [isCurrencyModalOpen, setIsCurrencyModalOpen] = useState(false)
+    const { currency } = useCurrency()
     const [isCheckingUpdate, setIsCheckingUpdate] = useState(false)
     const [accessToken, setAccessToken] = useState<string | null>(null)
 
@@ -279,6 +284,12 @@ export default function Header() {
             label: t('header.menu.copyApiKey'),
             onClick: handleCopyApiKey,
             color: 'from-blue-500/20 to-indigo-500/20',
+        },
+        {
+            icon: <Coins className="w-5 h-5" />,
+            label: `${t('header.menu.currency')} (${currency.code})`,
+            onClick: () => setIsCurrencyModalOpen(true),
+            color: 'from-amber-500/20 to-yellow-500/20',
         },
         {
             icon: <Database className="w-5 h-5" />,
@@ -582,6 +593,13 @@ export default function Header() {
                     </>
                 )}
             </AnimatePresence>
+
+            {isCurrencyModalOpen && (
+                <CurrencySettingsDialog
+                    open
+                    onClose={() => setIsCurrencyModalOpen(false)}
+                />
+            )}
 
             <DatabaseBackup
                 open={isBackupModalOpen}

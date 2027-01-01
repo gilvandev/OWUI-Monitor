@@ -1,6 +1,7 @@
 import i18next from 'i18next'
 
 import { findLanguage } from '@/lib/languages'
+import { getCurrentCurrency, toDisplay } from '@/lib/currency'
 
 function locale(): string {
     return findLanguage(i18next.language).html
@@ -15,9 +16,39 @@ export function formatNumber(value: unknown, decimals = 0): string {
     })
 }
 
-/** Currency symbol from the translations plus the localized number. */
+/**
+ * Stored US dollars converted to the configured display currency and
+ * formatted in the current UI language (R$ 5,5000 / US$ 1.0000).
+ */
 export function formatMoney(value: unknown, decimals = 4): string {
-    return `${i18next.t('common:common.currency')}${formatNumber(value, decimals)}`
+    const num = Number(value)
+    const amount = toDisplay(Number.isFinite(num) ? num : 0)
+    try {
+        return amount.toLocaleString(locale(), {
+            style: 'currency',
+            currency: getCurrentCurrency().code,
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+        })
+    } catch {
+        return `${getCurrentCurrency().code} ${formatNumber(amount, decimals)}`
+    }
+}
+
+/** Symbol of the display currency in the current UI language (R$, US$, €). */
+export function currencySymbol(code = getCurrentCurrency().code): string {
+    try {
+        return (
+            new Intl.NumberFormat(locale(), {
+                style: 'currency',
+                currency: code,
+            })
+                .formatToParts(0)
+                .find((part) => part.type === 'currency')?.value ?? code
+        )
+    } catch {
+        return code
+    }
 }
 
 /** Compact form for large counts: 1,2 mil / 3,4 mi (pt-BR), 1.2K / 3.4M (en). */

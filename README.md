@@ -16,7 +16,9 @@ Este projeto é um fork do [OpenWebUI Monitor](https://github.com/VariantConst/O
 - Saldo por usuário, descontado a cada resposta. O usuário sem saldo não consegue conversar.
 - Cobrança de imagens: um preço por imagem gerada, definido por modelo na interface, é somado ao custo dos tokens.
 - Painel com gráficos por modelo e por usuário, registros detalhados e exportação em CSV.
-- Bloqueio de usuários e exclusão definitiva de todos os seus dados.
+- Bloqueio de usuários e exclusão definitiva de todos os seus dados, um a um ou em massa.
+- Definição de preços em massa: selecione vários modelos e aplique os mesmos preços de uma vez.
+- Moeda de exibição e câmbio configuráveis no painel.
 - Backup e restauração do banco em JSON.
 - Teste de disponibilidade de todos os modelos com um clique.
 
@@ -77,9 +79,16 @@ A [documentação da API](./docs/API.md) descreve as rotas, a autenticação e e
 | `POSTGRES_HOST` e demais           | Banco PostgreSQL externo. Sem `POSTGRES_HOST`, o compose cria um contêiner próprio                                                                 | -      |
 | `POSTGRES_URL`                     | String de conexão completa, alternativa às variáveis acima. Usa TLS e verifica o certificado do servidor                                           | -      |
 | `POSTGRES_CA_CERT`                 | Certificado da CA (PEM) do banco, para `POSTGRES_URL` com certificado próprio. Aceita `\n` no lugar de quebras de linha                            | -      |
+| `CURRENCY` e `EXCHANGE_RATE`       | Moeda (código ISO 4217, ex.: `BRL`) e câmbio iniciais, usados até a moeda ser salva no painel                                                      | `USD`  |
 | `POSTGRES_SSL_REJECT_UNAUTHORIZED` | `false` desativa a verificação do certificado. Use só se não houver outra opção                                                                    | `true` |
 
-Os valores são exibidos com o símbolo da moeda do idioma escolhido (R$ em português), mas o Monitor não converte moedas: use a mesma moeda em preços e saldos.
+## Moeda e câmbio
+
+Preços, saldos e custos ficam guardados em **dólar (USD)**. Em **Configurações > Moeda e câmbio** você escolhe a moeda de exibição e quanto vale 1 USD nela (ex.: `BRL` com câmbio `5.50`). O painel e o rodapé do filtro passam a mostrar os valores convertidos, e os preços e saldos digitados no painel são convertidos de volta para dólar antes de salvar.
+
+O câmbio só muda a exibição: ao trocá-lo, um saldo de US$ 10 continua valendo US$ 10 e passa a aparecer com o novo valor convertido. A API continua recebendo e devolvendo valores em dólar.
+
+> Quem usava o projeto com valores já em reais (sem conversão) deve escolher `BRL` com câmbio `1`, ou converter os preços e saldos para dólar antes de definir o câmbio real.
 
 ## Válvulas do filtro
 
@@ -90,7 +99,6 @@ Os valores são exibidos com o símbolo da moeda do idioma escolhido (R$ em port
 | `language`               | Idioma das mensagens: `pt`, `en`, `es` ou `zh`                                        | `pt`       |
 | `display_position`       | `footer` (linha no fim da resposta) ou `status` (barra acima da resposta)             | `footer`   |
 | `charge_images`          | Detecta imagens geradas e as informa ao Monitor                                       | ativado    |
-| `usd_to_brl`             | Fator aplicado só ao custo e ao saldo exibidos (ex.: `5.50`). Não altera a cobrança   | `1.0`      |
 | `allow_on_monitor_error` | Deixa a conversa seguir, sem cobrança, quando o Monitor estiver fora do ar            | desativado |
 | `show_*`                 | Escolhe quais estatísticas aparecem (tokens, imagens, custo, saldo, tempo, tokens/s)  | ativados   |
 
@@ -111,6 +119,8 @@ Na página de usuários há duas ações:
 
 - **Bloquear**: o usuário continua cadastrado, mas não consegue conversar. Pode ser desbloqueado.
 - **Excluir definitivamente**: apaga o cadastro, o saldo, os registros de uso e as cobranças de imagens do usuário. A confirmação exige digitar o e-mail. Se a pessoa voltar a conversar, um cadastro novo é criado com `INIT_BALANCE`.
+
+Marque vários usuários para bloquear, desbloquear ou excluir todos de uma vez. Na exclusão em massa, a confirmação exige digitar a quantidade de usuários selecionados.
 
 A exclusão também está disponível pela API: `DELETE /api/v1/users/{id}` com `Authorization: Bearer <ACCESS_TOKEN>`. Veja a [documentação da API](./docs/API.md#bloquear-desbloquear-e-excluir).
 

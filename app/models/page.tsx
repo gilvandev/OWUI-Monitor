@@ -18,7 +18,10 @@ import { useTranslation } from 'react-i18next'
 import { Progress } from 'antd'
 import { toast, Toaster } from 'sonner'
 import { EditableCell } from '@/components/editable-cell'
-import { formatNumber } from '@/lib/format'
+import { currencySymbol, formatMoney } from '@/lib/format'
+import BulkPriceDialog, {
+    BulkPriceChange,
+} from '@/components/models/BulkPriceDialog'
 
 type PriceField =
     | 'input_price'
@@ -42,6 +45,19 @@ interface ModelResponse {
     per_msg_price: number
     image_price: number | null
     default_image_price: number
+}
+
+interface PriceRow {
+    input_price: number | string
+    output_price: number | string
+    per_msg_price: number | string
+    image_price: number | null
+}
+
+interface PriceResult {
+    id: string
+    success: boolean
+    data?: PriceRow
 }
 
 interface Model {
@@ -285,6 +301,9 @@ export default function ModelsPage() {
     const [apiKey, setApiKey] = useState<string | null>(null)
     const [isTestComplete, setIsTestComplete] = useState(false)
     const [syncing, setSyncing] = useState(false)
+    const [selectedIds, setSelectedIds] = useState<string[]>([])
+    const [bulkOpen, setBulkOpen] = useState(false)
+    const currency = currencySymbol()
 
     useEffect(() => {
         const fetchModels = async () => {
@@ -453,6 +472,85 @@ export default function ModelsPage() {
         }
     }
 
+    const handleBulkPriceUpdate = async (change: BulkPriceChange) => {
+        const targets = models.filter((m) => selectedIds.includes(m.id))
+        try {
+            const token = localStorage.getItem('access_token')
+            const response = await fetch('/api/v1/models/price', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    updates: targets.map((model) => ({
+                        id: model.id,
+                        input_price: change.input_price ?? model.input_price,
+                        output_price: change.output_price ?? model.output_price,
+                        per_msg_price:
+                            change.per_msg_price ?? model.per_msg_price,
+                        ...(change.image_price !== undefined
+                            ? { image_price: change.image_price }
+                            : {}),
+                    })),
+                }),
+            })
+            const data = await response.json()
+            if (!response.ok || !Array.isArray(data.results)) {
+                throw new Error(
+                    data.error || t('error.model.batchPriceUpdateFail')
+                )
+            }
+
+            const updated = new Map<string, PriceRow>(
+                (data.results as PriceResult[])
+                    .filter((r) => r.success && r.data)
+                    .map((r) => [r.id, r.data as PriceRow])
+            )
+            setModels((prev) =>
+                prev.map((model) => {
+                    const row = updated.get(model.id)
+                    return row
+                        ? {
+                              ...model,
+                              input_price: Number(row.input_price),
+                              output_price: Number(row.output_price),
+                              per_msg_price: Number(row.per_msg_price),
+                              image_price: row.image_price,
+                          }
+                        : model
+                })
+            )
+
+            const failed = targets.length - updated.size
+            if (failed > 0) {
+                toast.warning(
+                    t('models.bulk.partial', {
+                        success: updated.size,
+                        failed,
+                    })
+                )
+            } else {
+                toast.success(t('models.bulk.success', { count: updated.size }))
+                setSelectedIds([])
+            }
+        } catch (err) {
+            toast.error(
+                err instanceof Error
+                    ? err.message
+                    : t('error.model.batchPriceUpdateFail')
+            )
+            throw err
+        }
+    }
+
+    const toggleSelected = (id: string, checked: boolean) =>
+        setSelectedIds((prev) =>
+            checked
+                ? Array.from(new Set([...prev, id]))
+                : prev.filter((value) => value !== id)
+        )
+
     const handleTestSingleModel = async (model: Model) => {
         try {
             setModels((prev) =>
@@ -588,7 +686,7 @@ export default function ModelsPage() {
             ),
         },
         {
-            title: t('models.table.inputPrice'),
+            title: t('models.table.inputPrice', { currency }),
             key: 'input_price',
             width: 150,
             dataIndex: 'input_price',
@@ -597,7 +695,7 @@ export default function ModelsPage() {
             render: (_, record) => renderPriceCell('input_price', record, true),
         },
         {
-            title: t('models.table.outputPrice'),
+            title: t('models.table.outputPrice', { currency }),
             key: 'output_price',
             width: 150,
             dataIndex: 'output_price',
@@ -609,7 +707,7 @@ export default function ModelsPage() {
         {
             title: (
                 <span>
-                    {t('models.table.perMsgPrice')}{' '}
+                    {t('models.table.perMsgPrice', { currency })}{' '}
                     <Tooltip title={t('models.table.perMsgPriceTooltip')}>
                         <InfoCircleOutlined className="text-gray-400 cursor-help" />
                     </Tooltip>
@@ -626,7 +724,7 @@ export default function ModelsPage() {
         {
             title: (
                 <span>
-                    {t('models.table.imagePrice')}{' '}
+                    {t('models.table.imagePrice', { currency })}{' '}
                     <Tooltip title={t('models.table.imagePriceTooltip')}>
                         <InfoCircleOutlined className="text-gray-400 cursor-help" />
                     </Tooltip>
@@ -865,6 +963,15 @@ export default function ModelsPage() {
         shadow-sm hover:shadow-md transition-all duration-200 space-y-4"
             >
                 <div className="flex items-center gap-3">
+                    <input
+                        type="checkbox"
+                        aria-label={record.name}
+                        checked={selectedIds.includes(record.id)}
+                        onChange={(e) =>
+                            toggleSelected(record.id, e.target.checked)
+                        }
+                        className="h-4 w-4 shrink-0"
+                    />
                     <div
                         className="relative cursor-pointer group shrink-0"
                         onClick={() => handleTestSingleModel(record)}
@@ -979,10 +1086,7 @@ export default function ModelsPage() {
                 emptyText={
                     isImage
                         ? t('models.table.imagePriceDefault', {
-                              price: formatNumber(
-                                  record.default_image_price,
-                                  4
-                              ),
+                              price: formatMoney(record.default_image_price),
                           })
                         : undefined
                 }
@@ -1152,6 +1256,63 @@ export default function ModelsPage() {
                 />
             </div>
 
+            {!loading && models.length > 0 && (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/40 bg-card px-4 py-3 shadow-sm">
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <input
+                            type="checkbox"
+                            aria-label={t('models.bulk.selectAll')}
+                            checked={selectedIds.length === models.length}
+                            ref={(el) => {
+                                if (el) {
+                                    el.indeterminate =
+                                        selectedIds.length > 0 &&
+                                        selectedIds.length < models.length
+                                }
+                            }}
+                            onChange={(e) =>
+                                setSelectedIds(
+                                    e.target.checked
+                                        ? models.map((m) => m.id)
+                                        : []
+                                )
+                            }
+                        />
+                        {selectedIds.length > 0
+                            ? t('common.selected', {
+                                  count: selectedIds.length,
+                              })
+                            : t('models.bulk.selectAll')}
+                    </label>
+                    <div className="flex-1" />
+                    {selectedIds.length > 0 && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedIds([])}
+                        >
+                            {t('common.clearSelection')}
+                        </Button>
+                    )}
+                    <Button
+                        size="sm"
+                        disabled={selectedIds.length === 0}
+                        onClick={() => setBulkOpen(true)}
+                    >
+                        {t('models.bulk.setPrices')}
+                    </Button>
+                </div>
+            )}
+
+            {bulkOpen && (
+                <BulkPriceDialog
+                    open
+                    count={selectedIds.length}
+                    onClose={() => setBulkOpen(false)}
+                    onApply={handleBulkPriceUpdate}
+                />
+            )}
+
             <TestProgressPanel
                 isVisible={testing || isTestComplete}
                 models={models}
@@ -1168,6 +1329,11 @@ export default function ModelsPage() {
                             columns={columns}
                             dataSource={models}
                             rowKey="id"
+                            rowSelection={{
+                                selectedRowKeys: selectedIds,
+                                onChange: (keys) =>
+                                    setSelectedIds(keys.map(String)),
+                            }}
                             loading={false}
                             pagination={false}
                             size="middle"

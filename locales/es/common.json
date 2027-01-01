@@ -20,7 +20,10 @@
         "notSet": "No Establecido",
         "enterValue": "Ingrese Valor",
         "totalItems_one": "{{count}} registro",
-        "totalItems_other": "{{count}} registros"
+        "totalItems_other": "{{count}} registros",
+        "selected_one": "{{count}} seleccionado",
+        "selected_other": "{{count}} seleccionados",
+        "clearSelection": "Limpiar selección"
     },
     "auth": {
         "accessToken": "Token de Acceso",
@@ -41,7 +44,8 @@
             "checkUpdate": "Buscar Actualización",
             "logout": "Cerrar Sesión",
             "settings": "Configuración",
-            "title": "Opciones"
+            "title": "Opciones",
+            "currency": "Moneda y tipo de cambio"
         },
         "messages": {
             "unauthorized": "No autorizado, por favor inicie sesión nuevamente",
@@ -113,9 +117,9 @@
         },
         "table": {
             "name": "Modelo",
-            "inputPrice": "Precio de Entrada $ / M tokens",
-            "outputPrice": "Precio de Salida $ / M tokens",
-            "perMsgPrice": "Precio por Mensaje $ / Mensaje",
+            "inputPrice": "Precio de Entrada {{currency}} / M tokens",
+            "outputPrice": "Precio de Salida {{currency}} / M tokens",
+            "perMsgPrice": "Precio por Mensaje {{currency}} / Mensaje",
             "notSet": "No Establecido",
             "mobile": {
                 "inputPrice": "Precio de Entrada",
@@ -128,7 +132,7 @@
             "priceOverriddenByPerMsg": "Sobrescrito por precio por mensaje",
             "invalidNumber": "Introduzca un número válido",
             "nonePositiveNumber": "Introduzca un número positivo válido",
-            "imagePrice": "Precio por imagen $ / imagen",
+            "imagePrice": "Precio por imagen {{currency}} / imagen",
             "imagePriceTooltip": "Se cobra por cada imagen generada en chats con este modelo. Déjelo vacío para usar el valor por defecto de COST_PER_IMAGE.",
             "imagePricePlaceholder": "Vacío = por defecto",
             "imagePriceDefault": "Por defecto ({{price}})"
@@ -138,7 +142,24 @@
         "testingModels": "Probando Modelos",
         "testSuccess": "Éxito",
         "testFailed": "Fallido",
-        "loading": "Cargando datos de modelos..."
+        "loading": "Cargando datos de modelos...",
+        "bulk": {
+            "selectAll": "Seleccionar todos los modelos",
+            "setPrices": "Definir precios",
+            "title_one": "Definir precios de {{count}} modelo",
+            "title_other": "Definir precios de {{count}} modelos",
+            "description": "Complete solo los campos que quiera cambiar. Los campos vacíos mantienen el valor actual de cada modelo.",
+            "keep": "Mantener actual",
+            "perMsgOff": "Desactivar precio por mensaje (cobrar por tokens)",
+            "imageDefault": "Usar el predeterminado (COST_PER_IMAGE)",
+            "apply_one": "Aplicar a {{count}} modelo",
+            "apply_other": "Aplicar a {{count}} modelos",
+            "nothingToChange": "Complete al menos un campo.",
+            "tooHigh": "Valor por encima del límite permitido.",
+            "success_one": "Precio de {{count}} modelo actualizado",
+            "success_other": "Precios de {{count}} modelos actualizados",
+            "partial": "{{success}} actualizados, {{failed}} con error"
+        }
     },
     "users": {
         "title": "Gestión de Usuarios",
@@ -199,6 +220,36 @@
             "description": "Se borrarán todos los datos de \"{{name}}\": perfil, saldo, registros de uso y cobros de imágenes. Esta acción no se puede deshacer. Si el usuario vuelve a chatear, se creará un nuevo registro con el saldo inicial.",
             "typeToConfirm": "Escriba {{name}} para confirmar",
             "confirm": "Eliminar todo"
+        },
+        "bulk": {
+            "selectPage": "Seleccionar todos en esta página",
+            "block": {
+                "title_one": "Bloquear {{count}} usuario",
+                "title_other": "Bloquear {{count}} usuarios",
+                "description": "Los usuarios seleccionados no podrán usar el servicio mientras estén bloqueados.",
+                "confirm": "Bloquear",
+                "success_one": "{{count}} usuario bloqueado",
+                "success_other": "{{count}} usuarios bloqueados",
+                "error": "Error al bloquear los usuarios"
+            },
+            "unblock": {
+                "title_one": "Desbloquear {{count}} usuario",
+                "title_other": "Desbloquear {{count}} usuarios",
+                "description": "Los usuarios seleccionados podrán volver a usar el servicio.",
+                "confirm": "Desbloquear",
+                "success_one": "{{count}} usuario desbloqueado",
+                "success_other": "{{count}} usuarios desbloqueados",
+                "error": "Error al desbloquear los usuarios"
+            },
+            "delete": {
+                "title_one": "Eliminar {{count}} usuario definitivamente",
+                "title_other": "Eliminar {{count}} usuarios definitivamente",
+                "description": "Se borrarán la cuenta, el saldo, los registros de uso y los cobros de imágenes de los usuarios seleccionados. No se puede deshacer.",
+                "confirm": "Eliminar todo",
+                "success_one": "{{count}} usuario eliminado",
+                "success_other": "{{count}} usuarios eliminados",
+                "error": "Error al eliminar los usuarios"
+            }
         }
     },
     "records": {
@@ -341,5 +392,17 @@
         "balanceExceedsLimit": "El saldo excede el límite máximo",
         "invalidNumber": "Introduzca un número válido",
         "invalidInput": "Entrada inválida"
+    },
+    "currency": {
+        "title": "Moneda y tipo de cambio",
+        "description": "Elija la moneda que se muestra en el panel y en el filtro de Open WebUI.",
+        "currency": "Moneda",
+        "rate": "Tipo de cambio: valor de 1 USD en {{code}}",
+        "example": "Ej.: US$ {{usd}} se mostrarán como {{value}} {{code}}.",
+        "baseHint": "El dólar es la moneda de referencia: no hay conversión.",
+        "invalidRate": "Ingrese un tipo de cambio mayor que 0 y hasta {{max}}.",
+        "storageNote": "Los precios y saldos siguen guardados en dólares. La moneda y el tipo de cambio solo cambian cómo se muestran y escriben los valores; al cambiar el tipo de cambio cambian los valores mostrados, no el cobro en dólares.",
+        "saved": "Moneda actualizada",
+        "saveError": "Error al guardar la moneda"
     }
 }

@@ -2,6 +2,7 @@ import { ensureSchema, withTransaction } from '@/lib/db/client'
 import { NextResponse } from 'next/server'
 import { PublicError, errorResponse } from '@/lib/utils/api-error'
 import { verifyApiToken } from '@/lib/auth'
+import { invalidateSettingsCache } from '@/lib/db/settings'
 
 export async function POST(req: Request) {
     const authError = await verifyApiToken(req)
@@ -20,6 +21,7 @@ export async function POST(req: Request) {
             'model_prices',
             'user_usage_records',
             'image_charges',
+            'settings',
         ]) {
             const rows = data.data[key]
             if (rows !== undefined && !Array.isArray(rows)) {
@@ -100,7 +102,25 @@ export async function POST(req: Request) {
                     ]
                 )
             }
+
+            // Older backups have no settings: keep the current ones.
+            if (Array.isArray(data.data.settings)) {
+                await tx('TRUNCATE TABLE settings')
+                for (const setting of data.data.settings) {
+                    if (
+                        typeof setting?.key !== 'string' ||
+                        typeof setting?.value !== 'string'
+                    ) {
+                        throw new PublicError('Invalid import data: settings')
+                    }
+                    await tx(
+                        'INSERT INTO settings (key, value) VALUES ($1, $2)',
+                        [setting.key, setting.value]
+                    )
+                }
+            }
         })
+        invalidateSettingsCache()
 
         return NextResponse.json({
             success: true,

@@ -19,7 +19,10 @@
         "page": "页",
         "notSet": "未设置",
         "enterValue": "请输入",
-        "totalItems_other": "共 {{count}} 条"
+        "totalItems_other": "共 {{count}} 条",
+        "selected_one": "已选 {{count}} 项",
+        "selected_other": "已选 {{count}} 项",
+        "clearSelection": "清除选择"
     },
     "auth": {
         "accessToken": "访问令牌",
@@ -40,7 +43,8 @@
             "checkUpdate": "检查更新",
             "logout": "退出登录",
             "settings": "设置",
-            "title": "选项"
+            "title": "选项",
+            "currency": "货币与汇率"
         },
         "messages": {
             "unauthorized": "未授权，请重新登录",
@@ -112,9 +116,9 @@
         },
         "table": {
             "name": "模型",
-            "inputPrice": "输入价格 ¥ / M tokens",
-            "outputPrice": "输出价格 ¥ / M tokens",
-            "perMsgPrice": "每条消息价格 ¥ / 条",
+            "inputPrice": "输入价格 {{currency}} / M tokens",
+            "outputPrice": "输出价格 {{currency}} / M tokens",
+            "perMsgPrice": "每条消息价格 {{currency}} / 条",
             "notSet": "未设置",
             "mobile": {
                 "inputPrice": "输入价格",
@@ -127,7 +131,7 @@
             "enterPrice": "输入价格",
             "invalidNumber": "请输入有效的数字",
             "nonePositiveNumber": "请输入有效的正数",
-            "imagePrice": "每张图片价格 ¥ / 张",
+            "imagePrice": "每张图片价格 {{currency}} / 张",
             "imagePriceTooltip": "使用此模型的对话中每生成一张图片收取的费用。留空则使用 COST_PER_IMAGE 默认值。",
             "imagePricePlaceholder": "留空 = 默认",
             "imagePriceDefault": "默认 ({{price}})"
@@ -137,7 +141,24 @@
         "testingModels": "正在测试模型",
         "testSuccess": "测试成功",
         "testFailed": "测试失败",
-        "loading": "正在加载模型数据..."
+        "loading": "正在加载模型数据...",
+        "bulk": {
+            "selectAll": "选择全部模型",
+            "setPrices": "设置价格",
+            "title_one": "设置 {{count}} 个模型的价格",
+            "title_other": "设置 {{count}} 个模型的价格",
+            "description": "只填写需要修改的字段，空字段保留每个模型的当前值。",
+            "keep": "保持不变",
+            "perMsgOff": "关闭按条计费（按 token 计费）",
+            "imageDefault": "使用默认值（COST_PER_IMAGE）",
+            "apply_one": "应用到 {{count}} 个模型",
+            "apply_other": "应用到 {{count}} 个模型",
+            "nothingToChange": "请至少填写一个字段。",
+            "tooHigh": "数值超出允许范围。",
+            "success_one": "已更新 {{count}} 个模型的价格",
+            "success_other": "已更新 {{count}} 个模型的价格",
+            "partial": "{{success}} 个成功，{{failed}} 个失败"
+        }
     },
     "users": {
         "title": "用户管理",
@@ -198,6 +219,36 @@
             "description": "将清除 \"{{name}}\" 的所有数据：用户信息、余额、使用记录和图片计费记录。此操作无法撤销。如果该用户再次对话，将以初始余额重新创建。",
             "typeToConfirm": "输入 {{name}} 以确认",
             "confirm": "全部删除"
+        },
+        "bulk": {
+            "selectPage": "选择本页全部",
+            "block": {
+                "title_one": "封禁 {{count}} 个用户",
+                "title_other": "封禁 {{count}} 个用户",
+                "description": "封禁期间，所选用户无法使用服务。",
+                "confirm": "封禁",
+                "success_one": "已封禁 {{count}} 个用户",
+                "success_other": "已封禁 {{count}} 个用户",
+                "error": "封禁用户失败"
+            },
+            "unblock": {
+                "title_one": "解封 {{count}} 个用户",
+                "title_other": "解封 {{count}} 个用户",
+                "description": "所选用户将可以再次使用服务。",
+                "confirm": "解封",
+                "success_one": "已解封 {{count}} 个用户",
+                "success_other": "已解封 {{count}} 个用户",
+                "error": "解封用户失败"
+            },
+            "delete": {
+                "title_one": "永久删除 {{count}} 个用户",
+                "title_other": "永久删除 {{count}} 个用户",
+                "description": "所选用户的账户、余额、使用记录和图片扣费将被删除，且无法恢复。",
+                "confirm": "全部删除",
+                "success_one": "已删除 {{count}} 个用户",
+                "success_other": "已删除 {{count}} 个用户",
+                "error": "删除用户失败"
+            }
         }
     },
     "records": {
@@ -340,5 +391,17 @@
         "balanceExceedsLimit": "余额超出最大限制",
         "invalidNumber": "请输入有效的数字",
         "invalidInput": "输入无效"
+    },
+    "currency": {
+        "title": "货币与汇率",
+        "description": "选择面板和 Open WebUI 过滤器中显示的货币。",
+        "currency": "货币",
+        "rate": "汇率：1 USD 等于多少 {{code}}",
+        "example": "例如：US$ {{usd}} 将显示为 {{value}} {{code}}。",
+        "baseHint": "美元是基准货币，不做换算。",
+        "invalidRate": "请输入大于 0 且不超过 {{max}} 的汇率。",
+        "storageNote": "价格和余额仍以美元存储。货币和汇率只影响金额的显示和输入；修改汇率会改变显示的金额，不会改变按美元计算的扣费。",
+        "saved": "货币已更新",
+        "saveError": "保存货币失败"
     }
 }

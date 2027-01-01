@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { CheckOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import { Tooltip } from 'antd'
 import { toast } from 'sonner'
-import { formatNumber } from '@/lib/format'
+import { formatMoney } from '@/lib/format'
+import { fromDisplay, toDisplay } from '@/lib/currency'
 
 interface EditableCellProps {
     /** null = no value set (only with allowEmpty) */
@@ -47,8 +48,11 @@ export function EditableCell({
     emptyText,
 }: EditableCellProps) {
     const isEmpty = value === null || value === undefined
-    const numericValue = isEmpty ? NaN : Number(value)
-    const originalValue = numericValue >= 0 ? numericValue.toFixed(4) : ''
+    // alue is stored in US dollars; the cell shows and edits it in the
+    // display currency.
+    const numericValue = isEmpty ? NaN : toDisplay(Number(value))
+    const originalValue =
+        numericValue >= 0 ? String(Number(numericValue.toFixed(6))) : ''
     const [inputValue, setInputValue] = useState(originalValue)
     const [isSaving, setIsSaving] = useState(false)
 
@@ -89,17 +93,20 @@ export function EditableCell({
                 return
             }
 
+            const storedValue = fromDisplay(numValue)
             if (
                 validation.maxValue !== undefined &&
-                numValue > validation.maxValue
+                storedValue > validation.maxValue
             ) {
                 toast.error(
-                    t('error.exceedsMaxValue', { max: validation.maxValue })
+                    t('error.exceedsMaxValue', {
+                        max: Math.floor(toDisplay(validation.maxValue)),
+                    })
                 )
                 return
             }
 
-            await onSubmit(numValue)
+            await onSubmit(storedValue)
         } catch (err) {
         } finally {
             setIsSaving(false)
@@ -216,7 +223,7 @@ export function EditableCell({
                             </span>
                         ) : (
                             <>
-                                {formatNumber(numericValue, 4)}
+                                {formatMoney(value)}
                                 {tooltipText && (
                                     <Tooltip title={tooltipText}>
                                         <InfoCircleOutlined className="ml-1 text-muted-foreground/60" />

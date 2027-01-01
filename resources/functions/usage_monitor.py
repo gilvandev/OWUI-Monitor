@@ -2,7 +2,7 @@
 title: OWUI Monitor
 author: gilvandev (baseado no OpenWebUI Monitor de VariantConst & OVINC CN)
 git_url: https://github.com/gilvandev/OWUI-Monitor.git
-version: 1.1.1
+version: 1.2.0
 requirements: httpx
 license: MIT
 """
@@ -54,7 +54,7 @@ TRANSLATIONS = {
         "images": "Imagens: {count}",
         "time_spent": "Tempo: {time}",
         "tokens_per_sec": "{tokens_per_sec:.2f} T/s",
-        "currency": "R$ {value:.4f}",
+        "currency": "{symbol} {value:.4f}",
     },
     "en": {
         "request_failed": "OWUI Monitor request failed: {error_msg}",
@@ -67,7 +67,7 @@ TRANSLATIONS = {
         "images": "Images: {count}",
         "time_spent": "Time: {time}",
         "tokens_per_sec": "{tokens_per_sec:.2f} T/s",
-        "currency": "${value:.4f}",
+        "currency": "{symbol} {value:.4f}",
     },
     "es": {
         "request_failed": "Solicitud a OWUI Monitor fallida: {error_msg}",
@@ -80,7 +80,7 @@ TRANSLATIONS = {
         "images": "Imágenes: {count}",
         "time_spent": "Tiempo: {time}",
         "tokens_per_sec": "{tokens_per_sec:.2f} T/s",
-        "currency": "${value:.4f}",
+        "currency": "{symbol} {value:.4f}",
     },
     "zh": {
         "request_failed": "OWUI Monitor 请求失败: {error_msg}",
@@ -93,8 +93,29 @@ TRANSLATIONS = {
         "images": "图片: {count}",
         "time_spent": "耗时: {time}",
         "tokens_per_sec": "{tokens_per_sec:.2f} T/s",
-        "currency": "¥{value:.4f}",
+        "currency": "{symbol}{value:.4f}",
     },
+}
+
+
+# Símbolos das moedas oferecidas no Monitor; outras aparecem pelo código ISO.
+CURRENCY_SYMBOLS = {
+    "USD": "US$",
+    "BRL": "R$",
+    "EUR": "€",
+    "GBP": "£",
+    "CNY": "¥",
+    "JPY": "¥",
+    "ARS": "AR$",
+    "MXN": "MX$",
+    "CLP": "CL$",
+    "COP": "CO$",
+    "PEN": "S/",
+    "UYU": "$U",
+    "CAD": "CA$",
+    "AUD": "A$",
+    "CHF": "CHF",
+    "INR": "₹",
 }
 
 
@@ -154,14 +175,6 @@ class Filter:
                 "que soma COST_PER_IMAGE por imagem ao custo dos tokens."
             ),
         )
-        usd_to_brl: float = Field(
-            default=1.0,
-            description=(
-                "Fator multiplicador aplicado ao custo e ao saldo EXIBIDOS. "
-                "1.0 = sem conversão. Ex.: 5.50 se o Monitor trabalha em dólar "
-                "e você quer mostrar em reais. Só altera a exibição."
-            ),
-        )
         display_position: str = Field(
             default="footer",
             description=(
@@ -202,21 +215,31 @@ class Filter:
             }
         return text.format(**kwargs) if kwargs else text
 
-    def money(self, value) -> str:
-        return self.get_text("currency", value=self.convert(value))
+    def money(self, value, currency: Optional[dict] = None) -> str:
+        """Converte dólares para a moeda configurada no Monitor e formata."""
+        code, rate = self._currency(currency)
+        try:
+            amount = float(value) * rate
+        except (TypeError, ValueError):
+            amount = 0.0
+        symbol = CURRENCY_SYMBOLS.get(code, code)
+        return self.get_text("currency", symbol=symbol, value=amount)
 
-    def convert(self, value) -> float:
-        """Aplica o fator de conversão configurado (só para exibição)."""
+    @staticmethod
+    def _currency(currency: Optional[dict]) -> tuple:
+        """Moeda e câmbio enviados pelo Monitor; dólar sem conversão se faltar."""
+        if not isinstance(currency, dict):
+            return "USD", 1.0
+        code = currency.get("code")
+        if not isinstance(code, str) or not re.fullmatch(r"[A-Z]{3}", code):
+            return "USD", 1.0
         try:
-            rate = float(self.valves.usd_to_brl)
+            rate = float(currency.get("rate", 1))
         except (TypeError, ValueError):
-            rate = 1.0
-        if rate <= 0:
-            rate = 1.0
-        try:
-            return float(value) * rate
-        except (TypeError, ValueError):
-            return 0.0
+            return "USD", 1.0
+        if not 0 < rate <= 1_000_000:
+            return "USD", 1.0
+        return code, rate
 
     def format_duration(self, seconds: float) -> str:
         """12,34s | 2min 05s | 1h 02min 05s"""
@@ -535,7 +558,7 @@ class Filter:
         if balance <= 0:
             __metadata__["_monitor_outage"] = True
             raise MonitorError(
-                self.get_text("insufficient_balance", balance=self.money(balance))
+                self.get_text("insufficient_balance", balance=self.money(balance, response_data.get("currency")))
             )
         return body
 
@@ -601,12 +624,17 @@ class Filter:
             stats_list.append(self.get_text("images", count=image_count))
         if self.valves.show_cost:
             stats_list.append(
-                self.get_text("cost", cost=self.money(response_data.get("totalCost", 0)))
+                self.get_text("cost", cost=self.money(
+                    response_data.get("totalCost", 0), response_data.get("currency")
+                ))
             )
         if self.valves.show_balance:
             stats_list.append(
                 self.get_text(
-                    "balance", balance=self.money(response_data.get("newBalance", 0))
+                    "balance", balance=self.money(
+                        response_data.get("newBalance", 0),
+                        response_data.get("currency"),
+                    )
                 )
             )
         start_time = __metadata__.get("_monitor_started_at")

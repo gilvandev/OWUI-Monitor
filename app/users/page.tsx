@@ -375,6 +375,195 @@ const PurgeConfirmModal = ({
     )
 }
 
+type BulkUserAction = 'block' | 'unblock' | 'delete'
+
+const BulkConfirmModal = ({
+    action,
+    count,
+    onClose,
+    onConfirm,
+    t,
+}: {
+    action: BulkUserAction
+    count: number
+    onClose: () => void
+    onConfirm: () => Promise<void>
+    t: TFunction
+}) => {
+    const [confirmText, setConfirmText] = useState('')
+    const [submitting, setSubmitting] = useState(false)
+    const isDelete = action === 'delete'
+    const expected = String(count)
+    const canConfirm =
+        !submitting && (!isDelete || confirmText.trim() === expected)
+    const destructive = action !== 'unblock'
+
+    return createPortal(
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center"
+            onClick={onClose}
+        >
+            <motion.div
+                initial={{ scale: 0.95, opacity: 0, y: 20 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.95, opacity: 0, y: 20 }}
+                transition={{ type: 'spring', duration: 0.3 }}
+                className="w-full max-w-md mx-auto px-4"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="bg-card rounded-2xl border border-border/50 shadow-xl overflow-hidden">
+                    <div className="p-6 space-y-5">
+                        <div className="flex items-start gap-4">
+                            <div
+                                className={`h-12 w-12 shrink-0 rounded-full flex items-center justify-center ${
+                                    destructive
+                                        ? 'bg-destructive/10 text-destructive'
+                                        : 'bg-primary/10 text-primary'
+                                }`}
+                            >
+                                {isDelete ? (
+                                    <Trash2 className="w-6 h-6" />
+                                ) : action === 'block' ? (
+                                    <Lock className="w-6 h-6" />
+                                ) : (
+                                    <Unlock className="w-6 h-6" />
+                                )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <h3 className="text-lg font-semibold mb-1">
+                                    {t(`users.bulk.${action}.title`, {
+                                        count,
+                                    })}
+                                </h3>
+                                <p className="text-sm text-muted-foreground">
+                                    {t(`users.bulk.${action}.description`, {
+                                        count,
+                                    })}
+                                </p>
+                            </div>
+                        </div>
+
+                        {isDelete && (
+                            <div className="space-y-2">
+                                <label className="text-sm text-muted-foreground">
+                                    {t('users.purge.typeToConfirm', {
+                                        name: expected,
+                                    })}
+                                </label>
+                                <input
+                                    autoFocus
+                                    inputMode="numeric"
+                                    value={confirmText}
+                                    onChange={(e) =>
+                                        setConfirmText(e.target.value)
+                                    }
+                                    className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-destructive/30"
+                                />
+                            </div>
+                        )}
+
+                        <div className="flex gap-3">
+                            <button
+                                onClick={onClose}
+                                className="flex-1 px-4 py-2 rounded-xl bg-muted/60 hover:bg-muted/80 text-muted-foreground font-medium transition-colors"
+                            >
+                                {t('common.cancel')}
+                            </button>
+                            <button
+                                disabled={!canConfirm}
+                                onClick={async () => {
+                                    setSubmitting(true)
+                                    await onConfirm()
+                                }}
+                                className={`flex-1 px-4 py-2 rounded-xl font-medium text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                                    destructive
+                                        ? 'bg-destructive hover:bg-destructive/90'
+                                        : 'bg-primary hover:bg-primary/90'
+                                }`}
+                            >
+                                {t(`users.bulk.${action}.confirm`, { count })}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </motion.div>
+        </motion.div>,
+        document.getElementById('modal-root') || document.body
+    )
+}
+
+const BulkBar = ({
+    count,
+    total,
+    allSelected,
+    onToggleAll,
+    onClear,
+    actions,
+    onAction,
+    t,
+}: {
+    count: number
+    total: number
+    allSelected: boolean
+    onToggleAll: (checked: boolean) => void
+    onClear: () => void
+    actions: { action: BulkUserAction; label: string }[]
+    onAction: (action: BulkUserAction) => void
+    t: TFunction
+}) => {
+    if (total === 0) return null
+    return (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/40 bg-card px-4 py-3 shadow-sm">
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <input
+                    type="checkbox"
+                    checked={allSelected}
+                    ref={(el) => {
+                        if (el) el.indeterminate = count > 0 && !allSelected
+                    }}
+                    onChange={(e) => onToggleAll(e.target.checked)}
+                />
+                {count > 0
+                    ? t('common.selected', { count })
+                    : t('users.bulk.selectPage')}
+            </label>
+            <div className="flex-1" />
+            {count > 0 && (
+                <button
+                    onClick={onClear}
+                    className="px-3 py-1.5 rounded-lg text-sm text-muted-foreground hover:bg-muted/60 transition-colors"
+                >
+                    {t('common.clearSelection')}
+                </button>
+            )}
+            {actions.map(({ action, label }) => (
+                <button
+                    key={action}
+                    disabled={count === 0}
+                    onClick={() => onAction(action)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                        action === 'delete'
+                            ? 'text-destructive bg-destructive/10 hover:bg-destructive/20'
+                            : 'text-foreground bg-muted/60 hover:bg-muted'
+                    }`}
+                >
+                    {action === 'delete' ? (
+                        <Trash2 className="w-4 h-4" />
+                    ) : action === 'block' ? (
+                        <Lock className="w-4 h-4" />
+                    ) : (
+                        <Unlock className="w-4 h-4" />
+                    )}
+                    {label}
+                </button>
+            ))}
+        </div>
+    )
+}
+
 const LoadingState = ({ t }: { t: TFunction }) => (
     <div className="flex flex-col items-center justify-center py-12 px-4">
         <div className="h-12 w-12 rounded-full border-4 border-primary/10 border-t-primary animate-spin mb-4" />
@@ -406,6 +595,12 @@ export default function UsersPage() {
     const [showBlacklist, setShowBlacklist] = useState(false)
     const [blacklistCurrentPage, setBlacklistCurrentPage] = useState(1)
     const [blacklistTotal, setBlacklistTotal] = useState(0)
+    const [selectedActive, setSelectedActive] = useState<string[]>([])
+    const [selectedBlocked, setSelectedBlocked] = useState<string[]>([])
+    const [bulkAction, setBulkAction] = useState<{
+        action: BulkUserAction
+        blocked: boolean
+    } | null>(null)
 
     const fetchUsers = async (page: number, isBlacklist: boolean = false) => {
         setLoading(true)
@@ -515,6 +710,11 @@ export default function UsersPage() {
         }
     }
 
+    const dropFromSelection = (id: string) => {
+        setSelectedActive((prev) => prev.filter((value) => value !== id))
+        setSelectedBlocked((prev) => prev.filter((value) => value !== id))
+    }
+
     const handleDeleteUser = async () => {
         if (!userToDelete) return
 
@@ -565,6 +765,7 @@ export default function UsersPage() {
                 fetchUsers(blacklistCurrentPage, true)
             }
 
+            dropFromSelection(userToDelete.id)
             toast.success(
                 userToDelete.deleted
                     ? t('users.message.unblockSuccess')
@@ -613,6 +814,7 @@ export default function UsersPage() {
                 }
             }
 
+            dropFromSelection(userToPurge.id)
             toast.success(t('users.message.deleteSuccess'))
         } catch (err) {
             console.error('Failed to delete user:', err)
@@ -620,6 +822,125 @@ export default function UsersPage() {
         } finally {
             setUserToPurge(null)
         }
+    }
+
+    const handleBulkAction = async () => {
+        if (!bulkAction) return
+        const { action, blocked } = bulkAction
+        const ids = blocked ? selectedBlocked : selectedActive
+
+        try {
+            const token = localStorage.getItem('access_token')
+            const res = await fetch('/api/v1/users/bulk', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ action, ids }),
+            })
+            const data = await res.json().catch(() => ({}))
+            if (!res.ok || !data.success) {
+                throw new Error(data.error)
+            }
+
+            if (blocked) {
+                setSelectedBlocked([])
+            } else {
+                setSelectedActive([])
+            }
+            // Pages shrink after the move or delete; go back to the first.
+            setCurrentPage(1)
+            setBlacklistCurrentPage(1)
+            fetchUsers(1, false)
+            fetchBlacklistTotal()
+            if (showBlacklist) fetchUsers(1, true)
+
+            toast.success(
+                t(`users.bulk.${action}.success`, { count: data.count })
+            )
+        } catch (err) {
+            console.error('Bulk user action failed:', err)
+            toast.error(t(`users.bulk.${action}.error`))
+        } finally {
+            setBulkAction(null)
+        }
+    }
+
+    const rowSelection = (blocked: boolean, pageIds: string[]) => {
+        const selected = blocked ? selectedBlocked : selectedActive
+        const setSelected = blocked ? setSelectedBlocked : setSelectedActive
+        return {
+            selectedRowKeys: selected,
+            preserveSelectedRowKeys: true,
+            onChange: (keys: React.Key[]) => {
+                const onPage = new Set(pageIds)
+                setSelected((prev) => [
+                    ...prev.filter((id) => !onPage.has(id)),
+                    ...keys.map(String),
+                ])
+            },
+        }
+    }
+
+    const renderBulkBar = (blocked: boolean, pageUsers: User[]) => {
+        const selected = blocked ? selectedBlocked : selectedActive
+        const setSelected = blocked ? setSelectedBlocked : setSelectedActive
+        const pageIds = pageUsers.map((u) => u.id)
+        return (
+            <BulkBar
+                count={selected.length}
+                total={pageIds.length}
+                allSelected={
+                    pageIds.length > 0 &&
+                    pageIds.every((id) => selected.includes(id))
+                }
+                onToggleAll={(checked) =>
+                    setSelected((prev) =>
+                        checked
+                            ? Array.from(new Set([...prev, ...pageIds]))
+                            : prev.filter((id) => !pageIds.includes(id))
+                    )
+                }
+                onClear={() => setSelected([])}
+                actions={[
+                    blocked
+                        ? {
+                              action: 'unblock',
+                              label: t('users.blacklist.unblock'),
+                          }
+                        : {
+                              action: 'block',
+                              label: t('users.blacklist.block'),
+                          },
+                    { action: 'delete', label: t('users.purge.button') },
+                ]}
+                onAction={(action) => setBulkAction({ action, blocked })}
+                t={t}
+            />
+        )
+    }
+
+    const SelectBox = ({ record }: { record: User }) => {
+        const blocked = record.deleted
+        const selected = blocked ? selectedBlocked : selectedActive
+        const setSelected = blocked ? setSelectedBlocked : setSelectedActive
+        return (
+            <input
+                type="checkbox"
+                aria-label={record.name}
+                checked={selected.includes(record.id)}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                    setSelected((prev) =>
+                        e.target.checked
+                            ? [...prev, record.id]
+                            : prev.filter((id) => id !== record.id)
+                    )
+                }
+                className="h-4 w-4 mt-1 shrink-0"
+            />
+        )
     }
 
     const PurgeButton = ({ record }: { record: User }) => (
@@ -643,6 +964,7 @@ export default function UsersPage() {
         shadow-sm hover:shadow-md transition-all duration-200"
             >
                 <div className="flex items-start gap-4">
+                    <SelectBox record={record} />
                     <div
                         className="flex-1 min-w-0 flex items-start gap-4 cursor-pointer"
                         onClick={() => setSelectedUser(record)}
@@ -1002,6 +1324,8 @@ export default function UsersPage() {
         </div>
     )
 
+    const activeUsers = users.filter((user) => !user.deleted)
+
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-24 space-y-8">
             <Toaster
@@ -1022,6 +1346,8 @@ export default function UsersPage() {
 
             <SearchBar />
 
+            {!loading && renderBulkBar(false, activeUsers)}
+
             <div className="hidden sm:block">
                 <div className="rounded-xl border border-border/40 bg-card shadow-sm overflow-hidden">
                     {loading ? (
@@ -1037,6 +1363,10 @@ export default function UsersPage() {
                                     balance: Number(user.balance),
                                 }))}
                             rowKey="id"
+                            rowSelection={rowSelection(
+                                false,
+                                activeUsers.map((u) => u.id)
+                            )}
                             loading={false}
                             className={TABLE_STYLES}
                             pagination={{
@@ -1111,6 +1441,7 @@ export default function UsersPage() {
 
                 {showBlacklist && (
                     <div className="space-y-4">
+                        {!loading && renderBulkBar(true, blacklistUsers)}
                         <div className="hidden sm:block">
                             <div className="rounded-xl border border-border/40 bg-card shadow-sm overflow-hidden">
                                 {loading ? (
@@ -1126,6 +1457,10 @@ export default function UsersPage() {
                                             })
                                         )}
                                         rowKey="id"
+                                        rowSelection={rowSelection(
+                                            true,
+                                            blacklistUsers.map((u) => u.id)
+                                        )}
                                         loading={false}
                                         className={TABLE_STYLES}
                                         pagination={{
@@ -1184,6 +1519,22 @@ export default function UsersPage() {
                         user={userToDelete}
                         onClose={() => setUserToDelete(null)}
                         onConfirm={handleDeleteUser}
+                        t={t}
+                    />
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+                {bulkAction && (
+                    <BulkConfirmModal
+                        action={bulkAction.action}
+                        count={
+                            bulkAction.blocked
+                                ? selectedBlocked.length
+                                : selectedActive.length
+                        }
+                        onClose={() => setBulkAction(null)}
+                        onConfirm={handleBulkAction}
                         t={t}
                     />
                 )}

@@ -355,6 +355,14 @@ export async function ensureTablesExist() {
       );
     `)
 
+        await query(`
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `)
+
         console.log('Database tables initialized successfully')
     } catch (error) {
         console.error('Failed to initialize database tables:', error)

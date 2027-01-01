@@ -3,6 +3,7 @@ import { getOrCreateUser } from '@/lib/db/users'
 import { ensureSchema, query } from '@/lib/db/client'
 import { getModelInletCost } from '@/lib/utils/cost-config'
 import { errorResponse } from '@/lib/utils/api-error'
+import { getCurrencySettings } from '@/lib/db/settings'
 
 export async function POST(req: Request) {
     try {
@@ -31,12 +32,13 @@ export async function POST(req: Request) {
         }
 
         const inletCost = getModelInletCost(modelId)
+        const currency = await getCurrencySettings()
 
         if (inletCost > 0) {
             const userResult = await query(
                 `UPDATE users 
          SET balance = LEAST(
-           balance - CAST($1 AS DECIMAL(16,4)),
+           balance - CAST($1 AS DECIMAL(16,6)),
            999999.9999
          )
          WHERE id = $2 AND NOT deleted
@@ -52,6 +54,7 @@ export async function POST(req: Request) {
                 success: true,
                 balance: Number(userResult.rows[0].balance),
                 inlet_cost: inletCost,
+                currency,
                 message: 'Request successful',
             })
         }
@@ -59,6 +62,7 @@ export async function POST(req: Request) {
         return NextResponse.json({
             success: true,
             balance: Number(user.balance),
+            currency,
             message: 'Request successful',
         })
     } catch (error) {

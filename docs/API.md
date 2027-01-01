@@ -26,7 +26,7 @@ KEY=sua-api-key
 - Corpo e resposta em JSON (exceto a exportação CSV).
 - Erros seguem `{"success": false, "error": "mensagem", "error_type": "TIPO"}`. Algumas rotas do painel devolvem só `{"error": "..."}`. Detalhes internos, como mensagens do banco, não vão na resposta; ficam só no log do servidor.
 - JSON inválido no corpo devolve `400` com `error_type: "BAD_REQUEST"`.
-- Valores monetários não têm moeda. Preços de tokens são por **milhão** de tokens.
+- Valores monetários são sempre em **dólar (USD)**, independentemente da moeda de exibição configurada no painel. Preços de tokens são por **milhão** de tokens.
 - Colunas decimais (`balance`, `cost`, `balance_after`, `image_cost`) vêm como **texto** nas listagens (`"9.9900"`). Converta com `Number()`/`float()`.
 - Datas em ISO 8601.
 
@@ -47,6 +47,7 @@ KEY=sua-api-key
 | PATCH  | `/api/v1/users/{id}`         | Bloqueia (`{"deleted": true}`) ou desbloqueia |
 | DELETE | `/api/v1/users/{id}`         | Exclui o usuário e todos os seus registros    |
 | PUT    | `/api/v1/users/{id}/balance` | Define o saldo (substitui, não soma)          |
+| POST   | `/api/v1/users/bulk`         | Bloqueia, desbloqueia ou exclui vários        |
 
 ### Modelos (`ACCESS_TOKEN`)
 
@@ -70,11 +71,13 @@ KEY=sua-api-key
 
 ### Configuração
 
-| Método | Rota                 | Auth           | Descrição                              |
-| ------ | -------------------- | -------------- | -------------------------------------- |
-| GET    | `/api/v1/config`     | `ACCESS_TOKEN` | Valida o token e devolve a `API_KEY`   |
-| GET    | `/api/v1/config/key` | `ACCESS_TOKEN` | Devolve a `API_KEY`                    |
-| GET    | `/api/init`          | nenhuma        | Cria ou migra as tabelas (idempotente) |
+| Método | Rota                      | Auth           | Descrição                              |
+| ------ | ------------------------- | -------------- | -------------------------------------- |
+| GET    | `/api/v1/config`          | `ACCESS_TOKEN` | Valida o token e devolve a `API_KEY`   |
+| GET    | `/api/v1/config/key`      | `ACCESS_TOKEN` | Devolve a `API_KEY`                    |
+| GET    | `/api/v1/config/currency` | `ACCESS_TOKEN` | Moeda de exibição e câmbio             |
+| PUT    | `/api/v1/config/currency` | `ACCESS_TOKEN` | Define a moeda e o câmbio              |
+| GET    | `/api/init`               | nenhuma        | Cria ou migra as tabelas (idempotente) |
 
 ## Exemplos
 
@@ -151,6 +154,28 @@ curl -s -X DELETE "$MONITOR/api/v1/users/b1e2..." -H "Authorization: Bearer $TOK
 O nome do campo é `deleted` por compatibilidade com o projeto original, mas ele significa **bloqueado**. A exclusão de verdade é o `DELETE`, que apaga o cadastro, os registros de uso e as cobranças de imagens. Se a pessoa voltar a conversar, um cadastro novo é criado com `INIT_BALANCE`.
 
 > No OpenWebUI Monitor original, `DELETE /api/v1/users/{id}` apenas bloqueava. Scripts antigos que usavam essa rota para bloquear precisam passar a usar `PATCH`.
+
+Para vários usuários de uma vez, use `POST /api/v1/users/bulk` com `action` igual a `block`, `unblock` ou `delete` e até 1000 IDs:
+
+```bash
+curl -s -X POST "$MONITOR/api/v1/users/bulk" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"action": "block", "ids": ["b1e2...", "c3d4..."]}'
+# {"success": true, "action": "block", "count": 2, "ids": ["b1e2...", "c3d4..."]}
+```
+
+IDs inexistentes são ignorados; `count` e `ids` trazem só os usuários afetados. A exclusão em massa roda numa única transação.
+
+### Moeda e câmbio
+
+```bash
+curl -s -X PUT "$MONITOR/api/v1/config/currency" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"code": "BRL", "rate": 5.5}'
+# {"success": true, "currency": {"code": "BRL", "rate": 5.5}}
+```
+
+`code` é um código ISO 4217 e `rate` é quanto vale 1 USD nessa moeda (maior que 0, até 1.000.000; com `USD` é sempre `1`). A configuração só afeta a exibição: as rotas continuam recebendo e devolvendo dólares. O `inlet` e o `outlet` devolvem o campo `currency`, que o filtro usa para converter o custo e o saldo do rodapé. Antes de a moeda ser salva, valem as variáveis `CURRENCY` e `EXCHANGE_RATE` (padrão `USD`, `1`).
 
 ### Definir preços
 

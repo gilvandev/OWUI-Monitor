@@ -20,6 +20,9 @@ export async function GET(req: Request) {
         const records = await query(
             'SELECT * FROM user_usage_records ORDER BY id'
         )
+        const settings = await query(
+            'SELECT key, value FROM settings ORDER BY key'
+        )
 
         const exportData = {
             version: '1.0',
@@ -29,6 +32,7 @@ export async function GET(req: Request) {
                 model_prices: modelPrices.rows,
                 image_charges: imageCharges.rows,
                 user_usage_records: records.rows,
+                settings: settings.rows,
             },
         }
 

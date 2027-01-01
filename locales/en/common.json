@@ -20,7 +20,10 @@
         "notSet": "Not Set",
         "enterValue": "Enter Value",
         "totalItems_one": "{{count}} record",
-        "totalItems_other": "{{count}} records"
+        "totalItems_other": "{{count}} records",
+        "selected_one": "{{count}} selected",
+        "selected_other": "{{count}} selected",
+        "clearSelection": "Clear selection"
     },
     "auth": {
         "accessToken": "Access Token",
@@ -41,7 +44,8 @@
             "checkUpdate": "Check Update",
             "logout": "Logout",
             "settings": "Settings",
-            "title": "Options"
+            "title": "Options",
+            "currency": "Currency and exchange rate"
         },
         "messages": {
             "unauthorized": "Unauthorized, please login again",
@@ -113,9 +117,9 @@
         },
         "table": {
             "name": "Model",
-            "inputPrice": "Input Price $ / M tokens",
-            "outputPrice": "Output Price $ / M tokens",
-            "perMsgPrice": "Per Message Price $ / Message",
+            "inputPrice": "Input Price {{currency}} / M tokens",
+            "outputPrice": "Output Price {{currency}} / M tokens",
+            "perMsgPrice": "Per Message Price {{currency}} / Message",
             "notSet": "Not Set",
             "mobile": {
                 "inputPrice": "Input Price",
@@ -128,7 +132,7 @@
             "priceOverriddenByPerMsg": "Overridden by per message price",
             "invalidNumber": "Please enter a valid number",
             "nonePositiveNumber": "Please enter a valid positive number",
-            "imagePrice": "Image Price $ / image",
+            "imagePrice": "Image Price {{currency}} / image",
             "imagePriceTooltip": "Charged per image generated in chats with this model. Leave empty to use the COST_PER_IMAGE default.",
             "imagePricePlaceholder": "Empty = default",
             "imagePriceDefault": "Default ({{price}})"
@@ -138,7 +142,24 @@
         "testingModels": "Testing Models",
         "testSuccess": "Success",
         "testFailed": "Failed",
-        "loading": "Loading model data..."
+        "loading": "Loading model data...",
+        "bulk": {
+            "selectAll": "Select all models",
+            "setPrices": "Set prices",
+            "title_one": "Set prices for {{count}} model",
+            "title_other": "Set prices for {{count}} models",
+            "description": "Fill in only the fields you want to change. Empty fields keep each model's current value.",
+            "keep": "Keep current",
+            "perMsgOff": "Turn off per-message price (charge by tokens)",
+            "imageDefault": "Use the default (COST_PER_IMAGE)",
+            "apply_one": "Apply to {{count}} model",
+            "apply_other": "Apply to {{count}} models",
+            "nothingToChange": "Fill in at least one field.",
+            "tooHigh": "Value above the allowed limit.",
+            "success_one": "Price of {{count}} model updated",
+            "success_other": "Prices of {{count}} models updated",
+            "partial": "{{success}} updated, {{failed}} failed"
+        }
     },
     "users": {
         "title": "User Management",
@@ -199,6 +220,36 @@
             "description": "All data of \"{{name}}\" will be erased: profile, balance, usage records and image charges. This cannot be undone. If the user chats again, a new record will be created with the initial balance.",
             "typeToConfirm": "Type {{name}} to confirm",
             "confirm": "Delete everything"
+        },
+        "bulk": {
+            "selectPage": "Select all on this page",
+            "block": {
+                "title_one": "Block {{count}} user",
+                "title_other": "Block {{count}} users",
+                "description": "The selected users cannot use the service while blocked.",
+                "confirm": "Block",
+                "success_one": "{{count}} user blocked",
+                "success_other": "{{count}} users blocked",
+                "error": "Failed to block the users"
+            },
+            "unblock": {
+                "title_one": "Unblock {{count}} user",
+                "title_other": "Unblock {{count}} users",
+                "description": "The selected users will be able to use the service again.",
+                "confirm": "Unblock",
+                "success_one": "{{count}} user unblocked",
+                "success_other": "{{count}} users unblocked",
+                "error": "Failed to unblock the users"
+            },
+            "delete": {
+                "title_one": "Permanently delete {{count}} user",
+                "title_other": "Permanently delete {{count}} users",
+                "description": "Account, balance, usage records and image charges of the selected users will be erased. This cannot be undone.",
+                "confirm": "Delete everything",
+                "success_one": "{{count}} user deleted",
+                "success_other": "{{count}} users deleted",
+                "error": "Failed to delete the users"
+            }
         }
     },
     "records": {
@@ -341,5 +392,17 @@
         "invalidInput": "Invalid input",
         "exceedsMaxValue": "Value cannot exceed {{max}}",
         "balanceExceedsLimit": "Balance exceeds the maximum limit"
+    },
+    "currency": {
+        "title": "Currency and exchange rate",
+        "description": "Choose the currency shown in the dashboard and in the Open WebUI filter.",
+        "currency": "Currency",
+        "rate": "Exchange rate: value of 1 USD in {{code}}",
+        "example": "E.g. US$ {{usd}} will be shown as {{value}} {{code}}.",
+        "baseHint": "The US dollar is the reference currency: no conversion.",
+        "invalidRate": "Enter a rate greater than 0 and at most {{max}}.",
+        "storageNote": "Prices and balances are still stored in US dollars. The currency and rate only change how amounts are shown and typed; changing the rate changes the displayed amounts, not the dollar charges.",
+        "saved": "Currency updated",
+        "saveError": "Failed to save the currency"
     }
 }

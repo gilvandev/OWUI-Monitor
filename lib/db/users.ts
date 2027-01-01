@@ -19,7 +19,7 @@ export async function ensureUserTableExists() {
     if (tableExists.rows[0].exists) {
         await query(`
       ALTER TABLE users 
-        ALTER COLUMN balance TYPE DECIMAL(16,4);
+        ALTER COLUMN balance TYPE DECIMAL(16,6);
     `)
 
         const columnExists = await query(`
@@ -56,7 +56,7 @@ export async function ensureUserTableExists() {
         email TEXT NOT NULL,
         name TEXT NOT NULL,
         role TEXT NOT NULL,
-        balance DECIMAL(16,4) NOT NULL,
+        balance DECIMAL(16,6) NOT NULL,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         deleted BOOLEAN DEFAULT FALSE
       );
@@ -112,7 +112,7 @@ export async function updateUserBalance(
         `
     UPDATE users 
       SET balance = LEAST(
-        CAST($2 AS DECIMAL(16,4)),
+        CAST($2 AS DECIMAL(16,6)),
         999999.9999
       )
       WHERE id = $1
@@ -154,6 +154,22 @@ export async function purgeUser(userId: string): Promise<boolean> {
         await tx('DELETE FROM image_charges WHERE user_id = $1', [userId])
         const result = await tx('DELETE FROM users WHERE id = $1', [userId])
         return result.rowCount > 0
+    })
+}
+
+/** purgeUser() for many users in one transaction. Returns the removed IDs. */
+export async function purgeUsers(userIds: string[]): Promise<string[]> {
+    if (userIds.length === 0) return []
+    return withTransaction(async (tx) => {
+        await tx('DELETE FROM user_usage_records WHERE user_id = ANY($1)', [
+            userIds,
+        ])
+        await tx('DELETE FROM image_charges WHERE user_id = ANY($1)', [userIds])
+        const result = await tx(
+            'DELETE FROM users WHERE id = ANY($1) RETURNING id',
+            [userIds]
+        )
+        return result.rows.map((row: { id: string }) => row.id)
     })
 }
 

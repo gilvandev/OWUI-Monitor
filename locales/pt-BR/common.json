@@ -20,7 +20,10 @@
         "notSet": "Não definido",
         "enterValue": "Digite um valor",
         "totalItems_one": "{{count}} registro",
-        "totalItems_other": "{{count}} registros"
+        "totalItems_other": "{{count}} registros",
+        "selected_one": "{{count}} selecionado",
+        "selected_other": "{{count}} selecionados",
+        "clearSelection": "Limpar seleção"
     },
     "auth": {
         "accessToken": "Token de acesso",
@@ -41,7 +44,8 @@
             "checkUpdate": "Verificar atualização",
             "logout": "Sair",
             "settings": "Configurações",
-            "title": "Opções"
+            "title": "Opções",
+            "currency": "Moeda e câmbio"
         },
         "messages": {
             "unauthorized": "Não autorizado, faça login novamente",
@@ -113,9 +117,9 @@
         },
         "table": {
             "name": "Modelo",
-            "inputPrice": "Preço de entrada R$ / M tokens",
-            "outputPrice": "Preço de saída R$ / M tokens",
-            "perMsgPrice": "Preço por mensagem R$ / mensagem",
+            "inputPrice": "Preço de entrada {{currency}} / M tokens",
+            "outputPrice": "Preço de saída {{currency}} / M tokens",
+            "perMsgPrice": "Preço por mensagem {{currency}} / mensagem",
             "notSet": "Não definido",
             "mobile": {
                 "inputPrice": "Entrada",
@@ -128,7 +132,7 @@
             "priceOverriddenByPerMsg": "Substituído pelo preço por mensagem",
             "invalidNumber": "Digite um número válido",
             "nonePositiveNumber": "Digite um número positivo válido",
-            "imagePrice": "Preço por imagem R$ / imagem",
+            "imagePrice": "Preço por imagem {{currency}} / imagem",
             "imagePriceTooltip": "Valor cobrado por imagem gerada nas conversas com este modelo. Deixe vazio para usar o padrão de COST_PER_IMAGE.",
             "imagePricePlaceholder": "Vazio = padrão",
             "imagePriceDefault": "Padrão ({{price}})"
@@ -138,7 +142,24 @@
         "testingModels": "Testando modelos",
         "testSuccess": "Sucesso",
         "testFailed": "Falha",
-        "loading": "Carregando modelos..."
+        "loading": "Carregando modelos...",
+        "bulk": {
+            "selectAll": "Selecionar todos os modelos",
+            "setPrices": "Definir preços",
+            "title_one": "Definir preços de {{count}} modelo",
+            "title_other": "Definir preços de {{count}} modelos",
+            "description": "Preencha só os campos que quer alterar. Campos vazios mantêm o valor atual de cada modelo.",
+            "keep": "Manter atual",
+            "perMsgOff": "Desativar preço por mensagem (cobrar por tokens)",
+            "imageDefault": "Usar o padrão (COST_PER_IMAGE)",
+            "apply_one": "Aplicar a {{count}} modelo",
+            "apply_other": "Aplicar a {{count}} modelos",
+            "nothingToChange": "Preencha ao menos um campo.",
+            "tooHigh": "Valor acima do limite permitido.",
+            "success_one": "Preço de {{count}} modelo atualizado",
+            "success_other": "Preços de {{count}} modelos atualizados",
+            "partial": "{{success}} atualizados, {{failed}} com falha"
+        }
     },
     "users": {
         "title": "Gestão de usuários",
@@ -199,7 +220,37 @@
             "default": "Ainda não há usuários para exibir.",
             "withFilter": "Nenhum usuário corresponde a \"{{filter}}\"."
         },
-        "loading": "Carregando usuários..."
+        "loading": "Carregando usuários...",
+        "bulk": {
+            "selectPage": "Selecionar todos desta página",
+            "block": {
+                "title_one": "Bloquear {{count}} usuário",
+                "title_other": "Bloquear {{count}} usuários",
+                "description": "Os usuários selecionados não poderão usar o serviço enquanto estiverem bloqueados.",
+                "confirm": "Bloquear",
+                "success_one": "{{count}} usuário bloqueado",
+                "success_other": "{{count}} usuários bloqueados",
+                "error": "Falha ao bloquear os usuários"
+            },
+            "unblock": {
+                "title_one": "Desbloquear {{count}} usuário",
+                "title_other": "Desbloquear {{count}} usuários",
+                "description": "Os usuários selecionados voltarão a poder usar o serviço.",
+                "confirm": "Desbloquear",
+                "success_one": "{{count}} usuário desbloqueado",
+                "success_other": "{{count}} usuários desbloqueados",
+                "error": "Falha ao desbloquear os usuários"
+            },
+            "delete": {
+                "title_one": "Excluir {{count}} usuário definitivamente",
+                "title_other": "Excluir {{count}} usuários definitivamente",
+                "description": "Cadastro, saldo, registros de uso e cobranças de imagens dos usuários selecionados serão apagados. Esta ação não pode ser desfeita.",
+                "confirm": "Excluir tudo",
+                "success_one": "{{count}} usuário excluído",
+                "success_other": "{{count}} usuários excluídos",
+                "error": "Falha ao excluir os usuários"
+            }
+        }
     },
     "records": {
         "title": "Registros de uso",
@@ -341,5 +392,17 @@
         "invalidInput": "Valor inválido",
         "exceedsMaxValue": "O valor não pode ser maior que {{max}}",
         "balanceExceedsLimit": "O saldo excede o limite máximo"
+    },
+    "currency": {
+        "title": "Moeda e câmbio",
+        "description": "Escolha a moeda exibida no painel e no filtro do Open WebUI.",
+        "currency": "Moeda",
+        "rate": "Câmbio: quanto vale 1 USD em {{code}}",
+        "example": "Ex.: US$ {{usd}} serão exibidos como {{value}} {{code}}.",
+        "baseHint": "Dólar é a moeda de referência: não há conversão.",
+        "invalidRate": "Digite um câmbio maior que 0 e até {{max}}.",
+        "storageNote": "Preços e saldos continuam guardados em dólar. A moeda e o câmbio só mudam como os valores são exibidos e digitados; ao alterar o câmbio, os valores exibidos mudam, mas a cobrança em dólar não.",
+        "saved": "Moeda atualizada",
+        "saveError": "Falha ao salvar a moeda"
     }
 }

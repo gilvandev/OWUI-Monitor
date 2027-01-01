@@ -4,6 +4,7 @@ import { ensureSchema, query, withTransaction } from '@/lib/db/client'
 import { getModelImageCost, getModelInletCost } from '@/lib/utils/cost-config'
 import { historyText, outputText } from '@/lib/utils/message-text'
 import { PublicError, errorResponse } from '@/lib/utils/api-error'
+import { getCurrencySettings } from '@/lib/db/settings'
 
 interface Usage {
     prompt_tokens?: number
@@ -223,7 +224,7 @@ export async function POST(req: Request) {
                 const userResult = await tx(
                     `UPDATE users 
            SET balance = LEAST(
-             balance - CAST($1 AS DECIMAL(16,4)),
+             balance - CAST($1 AS DECIMAL(16,6)),
              999999.9999
            )
            WHERE id = $2
@@ -271,6 +272,7 @@ export async function POST(req: Request) {
             imageCost,
             totalCost,
             newBalance,
+            currency: await getCurrencySettings(),
             message: 'Request successful',
         }
         console.log(JSON.stringify({ userId, modelId, ...result }))

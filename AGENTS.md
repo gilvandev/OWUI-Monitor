@@ -44,6 +44,11 @@ Prettier: 4 spaces, no semicolons, single quotes, ES5 trailing commas. Use the `
 - `model_prices(id, name, base_model_id, input_price, output_price, per_msg_price, image_price, updated_at)` — `image_price` NULL means "use COST_PER_IMAGE".
 - `user_usage_records(..., input_tokens, output_tokens, cost, balance_after, image_count, image_cost)`
 - `image_charges(image_key PK, user_id, created_at)` — one row per billed image hash, prevents double billing.
+- `settings(key PK, value, updated_at)` — dashboard settings as JSON text. `currency` = `{ code, rate }` (`lib/db/settings.ts`).
+
+### Currency
+
+All amounts in the database and the API are in US dollars. The display currency (`/api/v1/config/currency`) only changes presentation: `formatMoney()` converts with `toDisplay()`, and editors convert typed values back with `fromDisplay()` (`lib/currency.ts`). Never store converted values. Inlet/outlet responses include `currency` so the filter can format its footer.
 
 New columns must be added both in the `CREATE TABLE` and as `ADD COLUMN IF NOT EXISTS` for existing databases.
 
