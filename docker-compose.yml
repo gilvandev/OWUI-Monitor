@@ -11,7 +11,7 @@ services:
             - POSTGRES_PORT=${POSTGRES_PORT:-5432}
             - POSTGRES_USER=${POSTGRES_USER:-postgres}
             - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-openwebui}
-            - POSTGRES_DATABASE=${POSTGRES_DATABASE:-owui_monitor}
+            - POSTGRES_DATABASE=${POSTGRES_DATABASE:-openwebui_monitor}
         depends_on:
             db:
                 condition: service_healthy
@@ -28,14 +28,14 @@ services:
         environment:
             - POSTGRES_USER=${POSTGRES_USER:-postgres}
             - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-openwebui}
-            - POSTGRES_DB=${POSTGRES_DATABASE:-owui_monitor}
+            - POSTGRES_DB=${POSTGRES_DATABASE:-openwebui_monitor}
         volumes:
             - postgres_data:/var/lib/postgresql/data
         healthcheck:
             test:
                 [
                     'CMD-SHELL',
-                    'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DATABASE:-owui_monitor}',
+                    'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DATABASE:-openwebui_monitor}',
                 ]
             interval: 5s
             timeout: 5s

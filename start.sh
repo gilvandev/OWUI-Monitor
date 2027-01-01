@@ -4,7 +4,7 @@ set -e
 DB_HOST="${POSTGRES_HOST:-db}"
 DB_PORT="${POSTGRES_PORT:-5432}"
 DB_USER="${POSTGRES_USER:-postgres}"
-DB_NAME="${POSTGRES_DATABASE:-owui_monitor}"
+DB_NAME="${POSTGRES_DATABASE:-openwebui_monitor}"
 export PGPASSWORD="${POSTGRES_PASSWORD}"
 
 if [ -n "${POSTGRES_URL}" ]; then
