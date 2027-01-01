@@ -26,8 +26,10 @@ else
   fi
 fi
 
+# Binaries are called directly: the container runs as a non-root user and
+# does not need pnpm/corepack at runtime.
 echo "Inicializando as tabelas..."
-pnpm db:push
+./node_modules/.bin/tsx scripts/init-db.ts
 
 echo "Iniciando a aplicação..."
-exec pnpm start
+exec ./node_modules/.bin/next start -p "${PORT:-3000}"

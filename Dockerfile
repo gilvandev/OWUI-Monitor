@@ -26,12 +26,9 @@ LABEL org.opencontainers.image.source="https://github.com/gilvandev/OWUI-Monitor
 WORKDIR /app
 
 ENV NODE_ENV=production \
-    NEXT_TELEMETRY_DISABLED=1 \
-    COREPACK_HOME=/usr/local/share/corepack
+    NEXT_TELEMETRY_DISABLED=1
 
-RUN apk add --no-cache netcat-openbsd postgresql-client \
-    && corepack enable && corepack prepare pnpm@10 --activate \
-    && chmod -R a+rX /usr/local/share/corepack
+RUN apk add --no-cache netcat-openbsd postgresql-client
 
 # node_modules is kept whole: start.sh runs the TypeScript migration with tsx.
 COPY --from=build --chown=node:node /app/node_modules ./node_modules

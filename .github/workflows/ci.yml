@@ -34,3 +34,66 @@ jobs:
               with:
                   python-version: '3.11'
             - run: python -m py_compile resources/functions/usage_monitor.py
+
+    # Boots the real image against PostgreSQL 15 to catch startup problems
+    # (permissions, missing files) before a release publishes it.
+    docker-smoke:
+        runs-on: ubuntu-latest
+        services:
+            db:
+                image: postgres:15-alpine
+                env:
+                    POSTGRES_USER: postgres
+                    POSTGRES_PASSWORD: ci
+                    POSTGRES_DB: postgres
+                ports: ['5432:5432']
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s --health-timeout 5s --health-retries 10
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: docker/setup-buildx-action@v3
+
+            - name: Build image
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  load: true
+                  tags: owui-monitor:ci
+                  cache-from: type=gha,scope=linux-amd64
+
+            - name: Run container
+              run: |
+                  docker run -d --name app --network host \
+                    -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_PORT=5432 \
+                    -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=ci \
+                    -e POSTGRES_DATABASE=owui_ci \
+                    -e API_KEY=ci-key -e ACCESS_TOKEN=ci-token -e INIT_BALANCE=5 \
+                    -e OPENWEBUI_DOMAIN=http://127.0.0.1:9 \
+                    owui-monitor:ci
+                  for i in $(seq 1 60); do
+                    if curl -fs http://127.0.0.1:3000/token > /dev/null; then break; fi
+                    sleep 2
+                  done
+                  docker logs app
+
+            - name: Smoke test
+              run: |
+                  set -e
+                  test "$(docker exec app id -u)" != "0"
+                  curl -fsS http://127.0.0.1:3000/token -o /dev/null -D - | grep -i "content-security-policy"
+                  curl -fsS -X POST http://127.0.0.1:3000/api/v1/inlet \
+                    -H "Authorization: Bearer ci-key" -H "Content-Type: application/json" \
+                    -d '{"user":{"id":"u1","name":"CI"},"body":{"model":"m"}}' | grep '"balance":5'
+                  curl -fsS -X POST http://127.0.0.1:3000/api/v1/outlet \
+                    -H "Authorization: Bearer ci-key" -H "Content-Type: application/json" \
+                    -d '{"user":{"id":"u1","name":"CI"},"body":{"model":"m","messages":[{"role":"user","content":"oi"},{"role":"assistant","content":"ola","usage":{"prompt_tokens":10,"completion_tokens":5}}]},"images":{"keys":["k1"]}}' | grep '"success":true'
+                  curl -fsS "http://127.0.0.1:3000/api/v1/users?search=CI" \
+                    -H "Authorization: Bearer ci-token" | grep '"u1"'
+                  code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/v1/users)
+                  test "$code" = "401"
+
+            - name: Container logs
+              if: always()
+              run: docker logs app || true
