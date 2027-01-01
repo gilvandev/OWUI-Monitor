@@ -1,111 +1,118 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { updateModelPrice } from '@/lib/db/client'
+import {
+    ensureSchema,
+    parseImagePrice,
+    updateModelPrice,
+} from '@/lib/db/client'
 import { verifyApiToken } from '@/lib/auth'
+
+const MAX_UPDATES = 1000
+const MAX_PRICE = 9999
 
 interface PriceUpdate {
     id: string
     input_price: number
     output_price: number
     per_msg_price: number
+    /** undefined = keep, null = use COST_PER_IMAGE */
+    image_price?: number | null
+}
+
+function isValidPrice(price: number, allowNegative = false): boolean {
+    return (
+        Number.isFinite(price) &&
+        price <= MAX_PRICE &&
+        (allowNegative ? price >= -MAX_PRICE : price >= 0)
+    )
+}
+
+function parseUpdate(raw: unknown): PriceUpdate | null {
+    if (!raw || typeof raw !== 'object') return null
+    const item = raw as Record<string, unknown>
+    if (typeof item.id !== 'string' || !item.id) return null
+
+    const update: PriceUpdate = {
+        id: item.id,
+        input_price: Number(item.input_price),
+        output_price: Number(item.output_price),
+        per_msg_price: Number(item.per_msg_price ?? -1),
+    }
+    if (
+        !isValidPrice(update.input_price) ||
+        !isValidPrice(update.output_price) ||
+        !isValidPrice(update.per_msg_price, true)
+    ) {
+        return null
+    }
+
+    if ('image_price' in item) {
+        const image = parseImagePrice(item.image_price)
+        if (!image.ok) return null
+        update.image_price = image.value
+    }
+    return update
 }
 
 export async function POST(request: NextRequest) {
-    const authError = verifyApiToken(request)
+    const authError = await verifyApiToken(request)
     if (authError) {
         return authError
     }
 
     try {
         const data = await request.json()
-        console.log('Raw data received:', data)
-
-        const updates = data.updates || data
-        if (!Array.isArray(updates)) {
-            console.error('Invalid data format - expected array:', updates)
+        const updates = Array.isArray(data) ? data : data?.updates
+        if (!Array.isArray(updates) || updates.length > MAX_UPDATES) {
             return NextResponse.json(
-                { error: 'Invalid data format' },
+                {
+                    success: false,
+                    error: `Expected an array of at most ${MAX_UPDATES} updates`,
+                },
                 { status: 400 }
             )
         }
 
-        const validUpdates = updates
-            .map((update: any) => ({
-                id: update.id,
-                input_price: Number(update.input_price),
-                output_price: Number(update.output_price),
-                per_msg_price: Number(update.per_msg_price ?? -1),
-            }))
-            .filter((update: PriceUpdate) => {
-                const isValidPrice = (price: number) =>
-                    !isNaN(price) && isFinite(price)
+        await ensureSchema()
 
-                if (
-                    !update.id ||
-                    !isValidPrice(update.input_price) ||
-                    !isValidPrice(update.output_price) ||
-                    !isValidPrice(update.per_msg_price)
-                ) {
-                    console.log('Skipping invalid data:', update)
-                    return false
-                }
-                return true
-            })
-
-        console.log('Update data after processing:', validUpdates)
-        console.log(
-            `Successfully verified price updating requests of ${validUpdates.length} models`
-        )
-
-        const results = await Promise.all(
-            validUpdates.map(async (update: PriceUpdate) => {
-                try {
-                    console.log('Updating model prices:', {
-                        id: update.id,
-                        input_price: update.input_price,
-                        output_price: update.output_price,
-                        per_msg_price: update.per_msg_price,
-                    })
-
-                    const result = await updateModelPrice(
-                        update.id,
-                        update.input_price,
-                        update.output_price,
-                        update.per_msg_price
-                    )
-
-                    console.log('Update results:', {
-                        id: update.id,
-                        success: !!result,
-                        result,
-                    })
-
-                    return {
-                        id: update.id,
-                        success: !!result,
-                        data: result,
-                    }
-                } catch (error) {
-                    console.error('Fail to update:', {
-                        id: update.id,
-                        error:
-                            error instanceof Error
-                                ? error.message
-                                : 'Unknown error',
-                    })
-                    return {
-                        id: update.id,
-                        success: false,
-                        error:
-                            error instanceof Error
-                                ? error.message
-                                : 'Unknown error',
-                    }
-                }
-            })
-        )
+        const results = []
+        for (const raw of updates) {
+            const update = parseUpdate(raw)
+            if (!update) {
+                results.push({
+                    id:
+                        raw && typeof raw === 'object' && 'id' in raw
+                            ? String((raw as { id: unknown }).id)
+                            : null,
+                    success: false,
+                    error: 'Invalid price values',
+                })
+                continue
+            }
+            try {
+                const result = await updateModelPrice(
+                    update.id,
+                    update.input_price,
+                    update.output_price,
+                    update.per_msg_price,
+                    update.image_price
+                )
+                results.push({
+                    id: update.id,
+                    success: !!result,
+                    data: result,
+                    ...(result ? {} : { error: 'Model not found' }),
+                })
+            } catch (error) {
+                console.error('Fail to update price of', update.id, error)
+                results.push({
+                    id: update.id,
+                    success: false,
+                    error: 'Database error',
+                })
+            }
+        }
 
         const successCount = results.filter((r) => r.success).length
-        console.log(`Successfully updated prices of ${successCount} models`)
 
         return NextResponse.json({
             success: true,
@@ -115,12 +122,8 @@ export async function POST(request: NextRequest) {
     } catch (error) {
         console.error('Batch update failed:', error)
         return NextResponse.json(
-            { error: 'Batch update failed' },
+            { success: false, error: 'Batch update failed' },
             { status: 500 }
         )
     }
-}
-
-export async function OPTIONS() {
-    return NextResponse.json({}, { status: 200 })
 }

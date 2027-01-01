@@ -95,7 +95,7 @@ export default function TokenPage() {
                     <div className="mx-auto w-20 h-20 flex items-center justify-center">
                         <img
                             src="/icon.png"
-                            alt="Logo"
+                            alt={t('common.appName')}
                             className="w-20 h-20 object-contain drop-shadow-xl"
                         />
                     </div>

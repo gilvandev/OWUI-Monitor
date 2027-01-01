@@ -11,7 +11,7 @@ Todas as rotas em `/api/v1` exigem o cabeçalho `Authorization: Bearer <chave>`.
 | `API_KEY`      | `/api/v1/inlet`, `/api/v1/outlet`  | O filtro do Open WebUI          |
 | `ACCESS_TOKEN` | Todas as outras rotas em `/api/v1` | O painel web e scripts de admin |
 
-Chave ausente ou errada devolve `401 {"error": "Unauthorized"}`. Variável não configurada no servidor devolve `500`.
+Chave ausente ou errada devolve `401 {"error": "Unauthorized"}`. Variável não configurada no servidor devolve `500`. Qualquer rota em `/api/v1` que não seja do filtro exige o `ACCESS_TOKEN`, inclusive rotas inexistentes.
 
 Nos exemplos abaixo:
 
@@ -24,7 +24,8 @@ KEY=sua-api-key
 ## Convenções
 
 - Corpo e resposta em JSON (exceto a exportação CSV).
-- Erros seguem `{"success": false, "error": "mensagem", "error_type": "Nome"}`. Algumas rotas do painel devolvem só `{"error": "..."}`.
+- Erros seguem `{"success": false, "error": "mensagem", "error_type": "TIPO"}`. Algumas rotas do painel devolvem só `{"error": "..."}`. Detalhes internos, como mensagens do banco, não vão na resposta; ficam só no log do servidor.
+- JSON inválido no corpo devolve `400` com `error_type: "BAD_REQUEST"`.
 - Valores monetários não têm moeda. Preços de tokens são por **milhão** de tokens.
 - Colunas decimais (`balance`, `cost`, `balance_after`, `image_cost`) vêm como **texto** nas listagens (`"9.9900"`). Converta com `Number()`/`float()`.
 - Datas em ISO 8601.
@@ -52,7 +53,7 @@ KEY=sua-api-key
 | Método | Rota                             | Descrição                                     |
 | ------ | -------------------------------- | --------------------------------------------- |
 | GET    | `/api/v1/models`                 | Modelos do Open WebUI com os preços           |
-| POST   | `/api/v1/models/price`           | Atualiza preços em lote                       |
+| POST   | `/api/v1/models/price`           | Atualiza preços em lote, inclusive por imagem |
 | POST   | `/api/v1/models/sync-price`      | Copia o preço do modelo base para um derivado |
 | POST   | `/api/v1/models/sync-all-prices` | Copia os preços para todos os derivados       |
 | POST   | `/api/v1/models/test`            | Envia uma mensagem de teste ao modelo         |
@@ -157,12 +158,24 @@ O nome do campo é `deleted` por compatibilidade com o projeto original, mas ele
 curl -s -X POST "$MONITOR/api/v1/models/price" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"updates": [
-        {"id": "gpt-4o", "input_price": 2.5, "output_price": 10, "per_msg_price": -1},
-        {"id": "flux", "input_price": 0, "output_price": 0, "per_msg_price": 0.05}
+        {"id": "gpt-4o", "input_price": 2.5, "output_price": 10, "per_msg_price": -1, "image_price": 0.40},
+        {"id": "flux", "input_price": 0, "output_price": 0, "per_msg_price": 0.05, "image_price": null}
       ]}'
 ```
 
-`per_msg_price` igual ou maior que zero cobra um valor fixo por mensagem e ignora os preços de tokens. `-1` cobra por tokens. O preço por imagem não fica no banco: ele vem da variável `COST_PER_IMAGE`.
+`per_msg_price` igual ou maior que zero cobra um valor fixo por mensagem e ignora os preços de tokens. `-1` cobra por tokens.
+
+`image_price` é o valor por imagem gerada nas conversas com o modelo:
+
+| Valor enviado | Efeito                                                   |
+| ------------- | -------------------------------------------------------- |
+| número `>= 0` | Passa a ser o preço do modelo (`0` = imagens grátis)     |
+| `null`        | Remove o preço do modelo; volta a valer `COST_PER_IMAGE` |
+| campo ausente | Mantém o valor atual                                     |
+
+Os preços precisam ficar entre `0` e `9999`; `per_msg_price` também aceita negativos, que indicam cobrança por tokens. Itens inválidos voltam com `success: false` sem interromper o lote, que aceita até 1000 itens.
+
+`GET /api/v1/models` devolve `image_price` (`null` quando o modelo usa o padrão) e `default_image_price`, que é o valor de `COST_PER_IMAGE` para aquele modelo. O preço efetivo é `image_price ?? default_image_price`.
 
 ### Relatório de uso do mês
 
@@ -187,9 +200,11 @@ curl -s "$MONITOR/api/v1/panel/usage?startTime=2027-01-01T00:00:00-03:00&endTime
 }
 ```
 
+Cada item de `users` traz o `user_id` e o nome atual. O agrupamento é por `user_id`, então duas pessoas com o mesmo nome aparecem separadas.
+
 `timeRange` sempre cobre todos os registros, independentemente do período pedido. Com o banco vazio, `minTime` e `maxTime` são `null`.
 
-Para registros individuais, use `/api/v1/panel/records` com `page`, `pageSize`, `users` e `models` (listas separadas por vírgula), `startDate`, `endDate`, `sortField` (`use_time`, `cost`, `balance_after`, `input_tokens`, `tokens`, `image_count`) e `sortOrder`. Para planilhas, `/api/v1/panel/records/export` devolve todos os registros em CSV (UTF-8 com BOM, datas em UTC).
+Para registros individuais, use `/api/v1/panel/records` com `page`, `pageSize` (máx. 200), `userIds` e `models` (listas separadas por vírgula; `users`, com nomes, continua aceito, mas dois usuários podem ter o mesmo nome), `startDate`, `endDate`, `sortField` (`use_time`, `cost`, `balance_after`, `input_tokens`, `tokens`, `image_count`) e `sortOrder`. Para planilhas, `/api/v1/panel/records/export` devolve todos os registros em CSV (UTF-8 com BOM, datas em UTC).
 
 ### Backup agendado
 
@@ -239,11 +254,13 @@ curl -s -X POST "$MONITOR/api/v1/outlet" \
 Regras do `outlet`:
 
 - `body.messages` é o histórico; a **última** mensagem é a resposta cobrada.
-- Com `usage` na última mensagem, os tokens vêm dele (nomes OpenAI `prompt_tokens`/`completion_tokens` ou Responses `input_tokens`/`output_tokens`). Sem `usage`, o Monitor conta com o tokenizador do GPT-4: a saída é a última mensagem e a entrada é a soma das anteriores.
+- Com `usage` na última mensagem, os tokens vêm dele (nomes OpenAI `prompt_tokens`/`completion_tokens` ou Responses `input_tokens`/`output_tokens`). Os valores precisam ser inteiros entre `0` e `10.000.000`; fora disso, o `usage` é descartado. Sem `usage` válido, o Monitor conta com o tokenizador do GPT-4: a saída é a última mensagem e a entrada é a soma das anteriores.
+- O custo nunca é negativo e o `outlet` nunca devolve dinheiro ao saldo. Com `COST_ON_INLET`, o `outlet` cobra só o que passar desse valor, que funciona como cobrança mínima por mensagem.
 - Resposta sem tokens de saída não paga tokens, mas as imagens novas continuam sendo cobradas (uma resposta só com imagem não tem texto).
 - `images.keys` recebe um identificador por imagem gerada (até 100, com no máximo 128 caracteres cada). Só as chaves que o Monitor ainda não viu são cobradas. Por isso, use sempre o mesmo identificador para a mesma imagem, por exemplo um hash do arquivo.
 - O saldo pode ficar negativo; o bloqueio acontece no próximo `inlet`.
-- Se o usuário não existir (não passou pelo `inlet`), a chamada falha com `500` e nada é cobrado.
+- Se o usuário não existir (não passou pelo `inlet`), a chamada falha com `404` (`USER_NOT_FOUND`) e nada é cobrado. Um modelo sem preço e sem preço padrão válido devolve `422` (`NO_PRICE`).
+- O preço por imagem é o `image_price` do modelo; sem ele, vale `COST_PER_IMAGE`.
 
 ## Efeitos colaterais a conhecer
 

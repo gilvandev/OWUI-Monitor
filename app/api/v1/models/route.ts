@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ensureTablesExist, getOrCreateModelPrices } from '@/lib/db/client'
 import { verifyApiToken } from '@/lib/auth'
+import { getModelImageCost } from '@/lib/utils/cost-config'
 
 interface ModelInfo {
     id: string
@@ -23,7 +24,7 @@ interface ModelResponse {
 }
 
 export async function GET(req: Request) {
-    const authError = verifyApiToken(req)
+    const authError = await verifyApiToken(req)
     if (authError) {
         return authError
     }
@@ -113,6 +114,7 @@ export async function GET(req: Request) {
                 input_price: model.input_price,
                 output_price: model.output_price,
                 per_msg_price: model.per_msg_price,
+                image_price: model.image_price,
                 updated_at: model.updated_at,
             })
         })
@@ -143,6 +145,8 @@ export async function GET(req: Request) {
                     input_price: dbModel.input_price,
                     output_price: dbModel.output_price,
                     per_msg_price: dbModel.per_msg_price,
+                    image_price: dbModel.image_price ?? null,
+                    default_image_price: getModelImageCost(id),
                     updated_at: dbModel.updated_at,
                 }
             }
@@ -161,30 +165,4 @@ export async function GET(req: Request) {
             { status: 500 }
         )
     }
-}
-
-export async function POST(req: Request) {
-    const authError = verifyApiToken(req)
-    if (authError) {
-        return authError
-    }
-
-    const data = await req.json()
-
-    return new Response('Inlet placeholder response', {
-        headers: { 'Content-Type': 'application/json' },
-    })
-}
-
-export async function PUT(req: Request) {
-    const authError = verifyApiToken(req)
-    if (authError) {
-        return authError
-    }
-
-    const data = await req.json()
-
-    return new Response('Outlet placeholder response', {
-        headers: { 'Content-Type': 'application/json' },
-    })
 }

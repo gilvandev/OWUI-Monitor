@@ -7,7 +7,7 @@ function validTime(value: string | null): string | null {
 }
 
 export async function GET(request: Request) {
-    const authError = verifyApiToken(request)
+    const authError = await verifyApiToken(request)
     if (authError) {
         return authError
     }
@@ -43,12 +43,14 @@ export async function GET(request: Request) {
                 query(
                     `
         SELECT 
-          nickname,
+          r.user_id,
+          COALESCE(MAX(u.name), (ARRAY_AGG(r.nickname ORDER BY r.use_time DESC))[1]) as nickname,
           COUNT(*) as total_count,
-          COALESCE(SUM(cost), 0) as total_cost
-        FROM user_usage_records
-        ${timeFilter}
-        GROUP BY nickname
+          COALESCE(SUM(r.cost), 0) as total_cost
+        FROM user_usage_records r
+        LEFT JOIN users u ON u.id = r.user_id
+        ${timeFilter.replace(/use_time/g, 'r.use_time')}
+        GROUP BY r.user_id
         ORDER BY total_cost DESC
       `,
                     params
@@ -79,6 +81,7 @@ export async function GET(request: Request) {
                 total_cost: parseFloat(row.total_cost),
             })),
             users: userResult.rows.map((row) => ({
+                user_id: row.user_id,
                 nickname: row.nickname,
                 total_count: parseInt(row.total_count),
                 total_cost: parseFloat(row.total_cost),

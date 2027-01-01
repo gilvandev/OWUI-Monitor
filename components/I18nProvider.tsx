@@ -1,9 +1,15 @@
 'use client'
 
-import { PropsWithChildren, useEffect } from 'react'
+import { PropsWithChildren, useEffect, useState } from 'react'
 import i18next from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
+import { ConfigProvider } from 'antd'
+import type { Locale } from 'antd/es/locale'
+import antdEnUS from 'antd/locale/en_US'
+import antdEsES from 'antd/locale/es_ES'
+import antdPtBR from 'antd/locale/pt_BR'
+import antdZhCN from 'antd/locale/zh_CN'
 import dayjs from '@/lib/dayjs'
 
 import { DEFAULT_LANGUAGE, findLanguage } from '@/lib/languages'
@@ -17,6 +23,14 @@ const DAYJS_LOCALES: Record<string, string> = {
     en: 'en',
     zh: 'zh-cn',
     es: 'es',
+}
+
+// Built-in texts of antd components: pagination, empty tables, pickers.
+const ANTD_LOCALES: Record<string, Locale> = {
+    'pt-BR': antdPtBR,
+    en: antdEnUS,
+    zh: antdZhCN,
+    es: antdEsES,
 }
 
 i18next
@@ -44,20 +58,30 @@ i18next
     })
 
 export default function I18nProvider({ children }: PropsWithChildren) {
+    const [language, setLanguage] = useState(
+        findLanguage(i18next.language).code
+    )
+
     useEffect(() => {
-        const updateDayjsLocale = () => {
-            dayjs.locale(
-                DAYJS_LOCALES[findLanguage(i18next.language).code] || 'pt-br'
-            )
+        const onChange = () => {
+            const code = findLanguage(i18next.language).code
+            dayjs.locale(DAYJS_LOCALES[code] || 'pt-br')
+            setLanguage(code)
         }
 
-        updateDayjsLocale()
-        i18next.on('languageChanged', updateDayjsLocale)
+        onChange()
+        i18next.on('languageChanged', onChange)
 
         return () => {
-            i18next.off('languageChanged', updateDayjsLocale)
+            i18next.off('languageChanged', onChange)
         }
     }, [])
 
-    return <I18nextProvider i18n={i18next}>{children}</I18nextProvider>
+    return (
+        <I18nextProvider i18n={i18next}>
+            <ConfigProvider locale={ANTD_LOCALES[language] || antdPtBR}>
+                {children}
+            </ConfigProvider>
+        </I18nextProvider>
+    )
 }

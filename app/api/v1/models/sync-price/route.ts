@@ -3,7 +3,7 @@ import { pool } from '@/lib/db/client'
 import { verifyApiToken } from '@/lib/auth'
 
 export async function POST(request: NextRequest) {
-    const authError = verifyApiToken(request)
+    const authError = await verifyApiToken(request)
     if (authError) {
         return authError
     }
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
             }
 
             const baseModelResult = await client.query(
-                `SELECT input_price, output_price, per_msg_price FROM model_prices WHERE id = $1`,
+                `SELECT input_price, output_price, per_msg_price, image_price FROM model_prices WHERE id = $1`,
                 [baseModelId]
             )
 
@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
            input_price = $2,
            output_price = $3,
            per_msg_price = $4,
+           image_price = $5,
            updated_at = CURRENT_TIMESTAMP
          WHERE id = $1
          RETURNING *`,
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest) {
                     baseModel.input_price,
                     baseModel.output_price,
                     baseModel.per_msg_price,
+                    baseModel.image_price,
                 ]
             )
 
@@ -98,6 +100,10 @@ export async function POST(request: NextRequest) {
                     input_price: Number(updatedModel.input_price),
                     output_price: Number(updatedModel.output_price),
                     per_msg_price: Number(updatedModel.per_msg_price),
+                    image_price:
+                        updatedModel.image_price === null
+                            ? null
+                            : Number(updatedModel.image_price),
                     updated_at: updatedModel.updated_at,
                 },
             })

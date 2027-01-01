@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MetricToggle } from '@/components/ui/metric-toggle'
 import { useTranslation } from 'react-i18next'
+import { formatMoney, formatNumber } from '@/lib/format'
 import { PieChartOutlined } from '@ant-design/icons'
 import { motion } from 'framer-motion'
 
@@ -84,7 +85,7 @@ const getPieOption = (
                 lineHeight: 20,
             },
             formatter: (params: any) => {
-                const percentage = ((params.value / total) * 100).toFixed(1)
+                const percentage = formatNumber((params.value / total) * 100, 1)
                 const name = String(params.name).replace(
                     /[&<>"']/g,
                     (c) =>
@@ -109,8 +110,8 @@ const getPieOption = (
               <span class="font-mono text-sm font-medium text-gray-900">
                 ${
                     metric === 'cost'
-                        ? `${t('common.currency')}${params.value.toFixed(4)}`
-                        : `${params.value} ${t('common.count')}`
+                        ? formatMoney(params.value)
+                        : `${formatNumber(params.value)} ${t('common.count')}`
                 }
               </span>
             </div>
@@ -164,16 +165,16 @@ const getPieOption = (
                     alignTo: 'labelLine',
                     margin: 6,
                     formatter: (params: any) => {
-                        const percentage = (
-                            (params.value / total) *
-                            100
-                        ).toFixed(1)
+                        const percentage = formatNumber(
+                            (params.value / total) * 100,
+                            1
+                        )
                         return [
                             `{name|${params.name}}`,
                             `{value|${
                                 metric === 'cost'
-                                    ? `${t('common.currency')}${params.value.toFixed(4)}`
-                                    : `${params.value} ${t('common.count')}`
+                                    ? formatMoney(params.value)
+                                    : `${formatNumber(params.value)} ${t('common.count')}`
                             }}`,
                             `{per|${percentage}%}`,
                         ].join('\n')
@@ -248,10 +249,8 @@ const getPieOption = (
                 style: {
                     text:
                         metric === 'cost'
-                            ? `${t('common.total')}\n${t('common.currency')}${total.toFixed(
-                                  2
-                              )}`
-                            : `${t('common.total')}\n${total}${t('common.count')}`,
+                            ? `${t('common.total')}\n${formatMoney(total, 2)}`
+                            : `${t('common.total')}\n${formatNumber(total)}${t('common.count')}`,
                     textAlign: 'center',
                     fontSize: 15,
                     fontWeight: '500',

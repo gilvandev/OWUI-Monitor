@@ -2,7 +2,7 @@
 title: OWUI Monitor
 author: gilvandev (baseado no OpenWebUI Monitor de VariantConst & OVINC CN)
 git_url: https://github.com/gilvandev/OWUI-Monitor.git
-version: 1.0.1
+version: 1.1.0
 requirements: httpx
 license: MIT
 """
@@ -29,6 +29,9 @@ FOOTER_MARKER = "\n\n<details>\n<summary>📊 "
 OLD_FOOTER_MARKER = "\n\n---\n📊 "
 
 SEPARATOR = " • "
+
+# Maior que qualquer janela de contexto real; acima disso é dado forjado.
+MAX_TOKENS = 10_000_000
 
 # Imagem em markdown: ![alt](url). Só contam imagens hospedadas no próprio
 # Open WebUI (/api/v1/files/...) ou embutidas em base64; links externos que o
@@ -450,9 +453,26 @@ class Filter:
             "content": DATA_URI.sub("", content),
         }
         usage = message.get("usage") or (message.get("info") or {}).get("usage")
-        if isinstance(usage, dict):
-            payload["usage"] = usage
+        clean_usage = Filter._clean_usage(usage)
+        if clean_usage:
+            payload["usage"] = clean_usage
         return payload
+
+    @staticmethod
+    def _clean_usage(usage) -> Optional[dict]:
+        """Só contagens inteiras e não negativas seguem para o Monitor. O
+        corpo do outlet pode vir do navegador, então valores forjados são
+        descartados e o Monitor conta os tokens sozinho."""
+        if not isinstance(usage, dict):
+            return None
+        clean = {}
+        for key in ("prompt_tokens", "completion_tokens", "input_tokens", "output_tokens"):
+            value = usage.get(key)
+            if isinstance(value, bool) or not isinstance(value, int):
+                continue
+            if 0 <= value <= MAX_TOKENS:
+                clean[key] = value
+        return clean or None
 
     async def post_monitor(self, path: str, json_data: dict) -> dict:
         url = self._endpoint(path)

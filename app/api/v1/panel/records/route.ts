@@ -2,8 +2,12 @@ import { ensureSchema, query } from '@/lib/db/client'
 import { NextResponse } from 'next/server'
 import { verifyApiToken } from '@/lib/auth'
 
+function validTime(value: string | null): string | null {
+    return value && !isNaN(Date.parse(value)) ? value : null
+}
+
 export async function GET(req: Request) {
-    const authError = verifyApiToken(req)
+    const authError = await verifyApiToken(req)
     if (authError) {
         return authError
     }
@@ -11,20 +15,36 @@ export async function GET(req: Request) {
     try {
         await ensureSchema()
         const { searchParams } = new URL(req.url)
-        const page = parseInt(searchParams.get('page') || '1')
-        const pageSize = parseInt(searchParams.get('pageSize') || '10')
+        const page = Math.max(1, parseInt(searchParams.get('page') || '1') || 1)
+        const pageSize = Math.min(
+            200,
+            Math.max(1, parseInt(searchParams.get('pageSize') || '10') || 10)
+        )
         const sortField = searchParams.get('sortField')
         const sortOrder = searchParams.get('sortOrder')
-        const users = searchParams.get('users')?.split(',') || []
-        const models = searchParams.get('models')?.split(',') || []
-        const startDate = searchParams.get('startDate')
-        const endDate = searchParams.get('endDate')
+        const list = (name: string) =>
+            (searchParams.get(name) || '')
+                .split(',')
+                .map((v) => v.trim())
+                .filter(Boolean)
+                .slice(0, 200)
+        const userIds = list('userIds')
+        const users = list('users')
+        const models = list('models')
+        const startDate = validTime(searchParams.get('startDate'))
+        const endDate = validTime(searchParams.get('endDate'))
 
         const conditions = []
         const params = []
         let paramIndex = 1
 
-        if (users.length > 0) {
+        // userIds is the reliable filter; users (display names) is kept for
+        // old clients and scripts, but two people can share a name.
+        if (userIds.length > 0) {
+            conditions.push(`user_id = ANY($${paramIndex})`)
+            params.push(userIds)
+            paramIndex++
+        } else if (users.length > 0) {
             conditions.push(`nickname = ANY($${paramIndex})`)
             params.push(users)
             paramIndex++

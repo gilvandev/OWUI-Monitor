@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { Table, TablePaginationConfig, Select } from 'antd'
 import type { FilterValue } from 'antd/es/table/interface'
 import type { SorterResult } from 'antd/es/table/interface'
-import dayjs from '@/lib/dayjs'
 import { useTranslation } from 'react-i18next'
+import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
 interface UsageRecord {
     id: number
+    user_id: string
     nickname: string
     use_time: string
     model_name: string
@@ -31,7 +32,7 @@ interface Props {
     records: UsageRecord[]
     tableParams: TableParams
     models: { model_name: string }[]
-    users: { nickname: string }[]
+    users: { user_id: string; nickname: string }[]
     onTableChange: (
         pagination: TablePaginationConfig,
         filters: Record<string, FilterValue | null>,
@@ -55,18 +56,16 @@ const MobileCard = ({
                     </div>
                     <div className="text-xs text-gray-500 flex items-center gap-1.5">
                         <div className="w-1 h-1 rounded-full bg-gray-300" />
-                        {dayjs(record.use_time).format('YYYY-MM-DD HH:mm:ss')}
+                        {formatDateTime(record.use_time)}
                     </div>
                 </div>
                 <div className="text-right">
                     <div className="font-medium text-primary">
-                        {t('common.currency')}
-                        {Number(record.cost).toFixed(4)}
+                        {formatMoney(record.cost)}
                     </div>
                     <div className="text-xs text-gray-500 mt-1">
                         {t('panel.usageDetails.table.balance')}:{' '}
-                        {t('common.currency')}
-                        {Number(record.balance_after).toFixed(4)}
+                        {formatMoney(record.balance_after)}
                     </div>
                 </div>
             </div>
@@ -85,9 +84,9 @@ const MobileCard = ({
                         {t('panel.usageDetails.table.tokens')}
                     </div>
                     <div className="text-sm text-gray-700 font-medium tabular-nums">
-                        {(
+                        {formatNumber(
                             record.input_tokens + record.output_tokens
-                        ).toLocaleString()}
+                        )}
                     </div>
                 </div>
                 {Number(record.image_count) > 0 && (
@@ -136,7 +135,7 @@ export default function UsageRecordsTable({
             width: 120,
             filters: users.map((user) => ({
                 text: user.nickname,
-                value: user.nickname,
+                value: user.user_id,
             })),
             filterMode: 'menu' as const,
             filtered: filters.nickname ? filters.nickname.length > 0 : false,
@@ -148,7 +147,7 @@ export default function UsageRecordsTable({
             key: 'use_time',
             width: 180,
             sorter: true,
-            render: (time: string) => dayjs(time).format('YYYY-MM-DD HH:mm:ss'),
+            render: (time: string) => formatDateTime(time),
         },
         {
             title: t('panel.usageDetails.table.model'),
@@ -171,7 +170,7 @@ export default function UsageRecordsTable({
             width: 120,
             sorter: true,
             render: (_: unknown, record: UsageRecord) =>
-                (record.input_tokens + record.output_tokens).toLocaleString(),
+                formatNumber(record.input_tokens + record.output_tokens),
         },
         {
             title: t('panel.usageDetails.table.images'),
@@ -189,7 +188,7 @@ export default function UsageRecordsTable({
             width: 100,
             sorter: true,
             render: (_: unknown, record: UsageRecord) =>
-                `${t('common.currency')}${Number(record.cost).toFixed(4)}`,
+                formatMoney(record.cost),
         },
         {
             title: t('panel.usageDetails.table.balance'),
@@ -198,7 +197,7 @@ export default function UsageRecordsTable({
             width: 100,
             sorter: true,
             render: (_: unknown, record: UsageRecord) =>
-                `${t('common.currency')}${Number(record.balance_after).toFixed(2)}`,
+                formatMoney(record.balance_after, 2),
         },
     ]
 
@@ -213,7 +212,7 @@ export default function UsageRecordsTable({
                     onChange={(value) => handleFilterChange('nickname', value)}
                     options={users.map((user) => ({
                         label: user.nickname,
-                        value: user.nickname,
+                        value: user.user_id,
                     }))}
                     maxTagCount="responsive"
                 />
@@ -242,7 +241,8 @@ export default function UsageRecordsTable({
                     pagination={{
                         ...tableParams.pagination,
                         className: 'px-2',
-                        showTotal: (total) => `${t('common.total')} ${total}`,
+                        showTotal: (total) =>
+                            t('common.totalItems', { count: total }),
                         itemRender: (page, type, originalElement) => {
                             if (type === 'prev') {
                                 return (

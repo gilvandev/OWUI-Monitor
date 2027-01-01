@@ -1,9 +1,10 @@
 import { ensureSchema, withTransaction } from '@/lib/db/client'
 import { NextResponse } from 'next/server'
+import { PublicError, errorResponse } from '@/lib/utils/api-error'
 import { verifyApiToken } from '@/lib/auth'
 
 export async function POST(req: Request) {
-    const authError = verifyApiToken(req)
+    const authError = await verifyApiToken(req)
     if (authError) {
         return authError
     }
@@ -11,8 +12,19 @@ export async function POST(req: Request) {
     try {
         const data = await req.json()
 
-        if (!data.version || !data.data) {
-            throw new Error('Invalid import data format')
+        if (!data?.version || !data.data || typeof data.data !== 'object') {
+            throw new PublicError('Invalid import data format')
+        }
+        for (const key of [
+            'users',
+            'model_prices',
+            'user_usage_records',
+            'image_charges',
+        ]) {
+            const rows = data.data[key]
+            if (rows !== undefined && !Array.isArray(rows)) {
+                throw new PublicError(`Invalid import data: ${key}`)
+            }
         }
 
         await ensureSchema()
@@ -40,8 +52,8 @@ export async function POST(req: Request) {
 
             for (const price of data.data.model_prices || []) {
                 await tx(
-                    `INSERT INTO model_prices (id, name, base_model_id, input_price, output_price, per_msg_price)
-             VALUES ($1, $2, $3, $4, $5, $6)`,
+                    `INSERT INTO model_prices (id, name, base_model_id, input_price, output_price, per_msg_price, image_price)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
                     [
                         price.id,
                         price.name ?? price.id,
@@ -49,6 +61,7 @@ export async function POST(req: Request) {
                         price.input_price,
                         price.output_price,
                         price.per_msg_price ?? -1,
+                        price.image_price ?? null,
                     ]
                 )
             }
@@ -94,16 +107,19 @@ export async function POST(req: Request) {
             message: 'Data import successful',
         })
     } catch (error) {
-        console.error('Fail to import database:', error)
-        return NextResponse.json(
-            {
-                success: false,
-                error:
-                    error instanceof Error
-                        ? error.message
-                        : 'Fail to import database',
-            },
-            { status: 500 }
-        )
+        // A failed row usually means a malformed backup: say so, without
+        // echoing database internals.
+        if (
+            !(error instanceof PublicError) &&
+            error &&
+            typeof error === 'object' &&
+            'code' in error
+        ) {
+            return errorResponse(
+                'Fail to import database',
+                new PublicError('Backup file has invalid or inconsistent data')
+            )
+        }
+        return errorResponse('Fail to import database', error)
     }
 }

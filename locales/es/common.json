@@ -1,7 +1,7 @@
 {
     "common": {
         "appName": "OWUI Monitor",
-        "description": "Monitoreo de uso y gesti?n de saldo para Open WebUI",
+        "description": "Monitoreo de uso y gestión de saldo para Open WebUI",
         "loading": "Cargando...",
         "error": "Error al cargar",
         "confirm": "Confirmar",
@@ -18,7 +18,9 @@
         "next": "Siguiente",
         "page": "Página",
         "notSet": "No Establecido",
-        "enterValue": "Ingrese Valor"
+        "enterValue": "Ingrese Valor",
+        "totalItems_one": "{{count}} registro",
+        "totalItems_other": "{{count}} registros"
     },
     "auth": {
         "accessToken": "Token de Acceso",
@@ -118,13 +120,18 @@
             "mobile": {
                 "inputPrice": "Precio de Entrada",
                 "outputPrice": "Precio de Salida",
-                "perMsgPrice": "Por Mensaje"
+                "perMsgPrice": "Por Mensaje",
+                "imagePrice": "Por imagen"
             },
             "perMsgPriceTooltip": "Establezca un valor negativo para cobrar por tokens en lugar de por mensaje",
             "enterPrice": "Ingrese precio",
             "priceOverriddenByPerMsg": "Sobrescrito por precio por mensaje",
-            "invalidNumber": "Introduzca un n?mero v?lido",
-            "nonePositiveNumber": "Introduzca un n?mero positivo v?lido"
+            "invalidNumber": "Introduzca un número válido",
+            "nonePositiveNumber": "Introduzca un número positivo válido",
+            "imagePrice": "Precio por imagen $ / imagen",
+            "imagePriceTooltip": "Se cobra por cada imagen generada en chats con este modelo. Déjelo vacío para usar el valor por defecto de COST_PER_IMAGE.",
+            "imagePricePlaceholder": "Vacío = por defecto",
+            "imagePriceDefault": "Por defecto ({{price}})"
         },
         "testing": "Probando",
         "testComplete": "Prueba Completa",
@@ -164,8 +171,6 @@
             "title": "Confirmar Eliminación de Usuario",
             "description": "¿Está seguro de que desea eliminar al usuario \"{{name}}\"? Esta acción no se puede deshacer y todos los datos relacionados serán eliminados."
         },
-        "total": "Total",
-        "totalRecords": "registros",
         "search": "Buscar",
         "searchPlaceholder": "Buscar por nombre o correo electrónico...",
         "pressEnter": "Presione Enter para buscar",
@@ -191,7 +196,7 @@
         "purge": {
             "button": "Eliminar definitivamente",
             "title": "Eliminar usuario definitivamente",
-            "description": "Se borrar?n todos los datos de \"{{name}}\": perfil, saldo, registros de uso y cobros de im?genes. Esta acci?n no se puede deshacer. Si el usuario vuelve a chatear, se crear? un nuevo registro con el saldo inicial.",
+            "description": "Se borrarán todos los datos de \"{{name}}\": perfil, saldo, registros de uso y cobros de imágenes. Esta acción no se puede deshacer. Si el usuario vuelve a chatear, se creará un nuevo registro con el saldo inicial.",
             "typeToConfirm": "Escriba {{name}} para confirmar",
             "confirm": "Eliminar todo"
         }
@@ -210,7 +215,7 @@
             "cost": "Costo",
             "time": "Tiempo",
             "balance": "Saldo",
-            "images": "Im?genes"
+            "images": "Imágenes"
         }
     },
     "update": {
@@ -239,7 +244,7 @@
         }
     },
     "panel": {
-        "header": "Panel de estad?sticas de uso - OWUI Monitor",
+        "header": "Panel de estadísticas de uso - OWUI Monitor",
         "title": "Estadísticas de Uso",
         "byAmount": "Por Monto",
         "byCount": "Por Cantidad",
@@ -261,7 +266,7 @@
             "title": "Uso de Modelos",
             "total": "Total",
             "others": "Otros",
-            "share": "Proporci?n"
+            "share": "Proporción"
         },
         "userUsageChart": {
             "title": "Uso de Usuarios",
@@ -279,7 +284,7 @@
                 "tokens": "Tokens",
                 "cost": "Costo",
                 "balance": "Saldo",
-                "images": "Im?genes"
+                "images": "Imágenes"
             }
         },
         "description": "Vea el uso de modelos, datos de consumo de usuarios y registros de uso detallados.",
@@ -289,7 +294,7 @@
             "totalCost": "Costo Total",
             "totalCalls": "Llamadas Totales",
             "totalTokens": "Tokens Totales",
-            "totalImages": "Im?genes generadas"
+            "totalImages": "Imágenes generadas"
         },
         "report": {
             "daily": "Reporte Diario",
@@ -301,7 +306,7 @@
             "mostUsedModel": "Modelo Más Usado",
             "topUser": "Usuario Principal",
             "usageCount": "{{count}} veces",
-            "spentAmount": "${{amount}} gastado"
+            "spentAmount": "{{amount}} gastados"
         }
     },
     "error": {
@@ -334,7 +339,7 @@
         },
         "exceedsMaxValue": "El valor ingresado no puede exceder {{max}}",
         "balanceExceedsLimit": "El saldo excede el límite máximo",
-        "invalidNumber": "Introduzca un n?mero v?lido",
-        "invalidInput": "Entrada inv?lida"
+        "invalidNumber": "Introduzca un número válido",
+        "invalidInput": "Entrada inválida"
     }
 }

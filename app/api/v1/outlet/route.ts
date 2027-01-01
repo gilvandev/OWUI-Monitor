@@ -3,6 +3,7 @@ import { encode } from 'gpt-tokenizer/model/gpt-4'
 import { ensureSchema, query, withTransaction } from '@/lib/db/client'
 import { getModelImageCost, getModelInletCost } from '@/lib/utils/cost-config'
 import { historyText, outputText } from '@/lib/utils/message-text'
+import { PublicError, errorResponse } from '@/lib/utils/api-error'
 
 interface Usage {
     prompt_tokens?: number
@@ -24,11 +25,12 @@ interface ModelPrice {
     input_price: number
     output_price: number
     per_msg_price: number
+    image_price?: number | string | null
 }
 
 async function getModelPrice(modelId: string): Promise<ModelPrice | null> {
     const result = await query(
-        `SELECT id, name, input_price, output_price, per_msg_price 
+        `SELECT id, name, input_price, output_price, per_msg_price, image_price 
      FROM model_prices 
      WHERE id = $1`,
         [modelId]
@@ -63,15 +65,31 @@ async function getModelPrice(modelId: string): Promise<ModelPrice | null> {
     }
 }
 
+// Larger than any real context window; anything above is treated as forged.
+const MAX_TOKENS = 10_000_000
+
+function isTokenCount(value: number): boolean {
+    return Number.isInteger(value) && value >= 0 && value <= MAX_TOKENS
+}
+
+/**
+ * Provider usage from the last message. The outlet body can be supplied by the
+ * Open WebUI client (e.g. the legacy /api/chat/completed route), so invalid
+ * values are discarded and the tokens are counted locally instead.
+ */
 function readUsage(message: Message): { input: number; output: number } | null {
     const usage = message.usage || message.info?.usage
-    if (!usage) return null
+    if (!usage || typeof usage !== 'object') return null
     const input = Number(usage.prompt_tokens ?? usage.input_tokens)
     const output = Number(usage.completion_tokens ?? usage.output_tokens)
-    if (Number.isFinite(input) && Number.isFinite(output) && output > 0) {
+    if (isTokenCount(input) && isTokenCount(output) && output > 0) {
         return { input, output }
     }
     return null
+}
+
+function nonNegative(value: number): number {
+    return Number.isFinite(value) && value > 0 ? value : 0
 }
 
 function countTokens(text: string): number {
@@ -100,11 +118,15 @@ function parseImageKeys(images: unknown): string[] {
 export async function POST(req: Request) {
     try {
         const data = await req.json()
-        const modelId: string = data.body?.model
-        const userId: string = data.user?.id
-        const userName: string = data.user?.name || 'Unknown User'
-        const messages: Message[] = Array.isArray(data.body?.messages)
-            ? data.body.messages
+        const str = (value: unknown, max: number) =>
+            typeof value === 'string' ? value.trim().slice(0, max) : ''
+        const modelId = str(data?.body?.model, 255)
+        const userId = str(data?.user?.id, 255)
+        const userName = str(data?.user?.name, 255) || 'Unknown User'
+        const messages: Message[] = Array.isArray(data?.body?.messages)
+            ? data.body.messages.filter(
+                  (m: unknown): m is Message => !!m && typeof m === 'object'
+              )
             : []
 
         if (!modelId || !userId || messages.length === 0) {
@@ -122,7 +144,11 @@ export async function POST(req: Request) {
 
         const modelPrice = await getModelPrice(modelId)
         if (!modelPrice) {
-            throw new Error(`Fail to fetch price info of model ${modelId}`)
+            throw new PublicError(
+                `No price configured for model ${modelId}`,
+                422,
+                'NO_PRICE'
+            )
         }
 
         const lastMessage = messages[messages.length - 1]
@@ -150,12 +176,25 @@ export async function POST(req: Request) {
             tokenCost = Number(modelPrice.per_msg_price)
         } else {
             tokenCost =
-                (inputTokens / 1_000_000) * Number(modelPrice.input_price) +
-                (outputTokens / 1_000_000) * Number(modelPrice.output_price)
+                (inputTokens / 1_000_000) *
+                    nonNegative(Number(modelPrice.input_price)) +
+                (outputTokens / 1_000_000) *
+                    nonNegative(Number(modelPrice.output_price))
         }
+        // A charge can never add money to the balance.
+        tokenCost = nonNegative(tokenCost)
 
         const imageKeys = parseImageKeys(data.images)
-        const pricePerImage = getModelImageCost(modelId)
+        const storedImagePrice =
+            modelPrice.image_price === null ||
+            modelPrice.image_price === undefined
+                ? NaN
+                : Number(modelPrice.image_price)
+        // The price saved on the model wins; otherwise COST_PER_IMAGE.
+        const pricePerImage =
+            Number.isFinite(storedImagePrice) && storedImagePrice >= 0
+                ? storedImagePrice
+                : getModelImageCost(modelId)
         const inletCost = getModelInletCost(modelId)
 
         const { newBalance, imageCount, imageCost, totalCost } =
@@ -172,10 +211,14 @@ export async function POST(req: Request) {
                     imageCount = inserted.rowCount
                 }
 
-                const imageCost = imageCount * pricePerImage
+                const imageCost = imageCount * nonNegative(pricePerImage)
                 const totalCost = tokenCost + imageCost
-                // The inlet already charged this amount in advance.
-                const actualCost = totalCost - inletCost
+                // The inlet already charged COST_ON_INLET. The outlet only
+                // charges what exceeds it and never refunds: an outlet can be
+                // triggered without an inlet (legacy /api/chat/completed), so
+                // a refund would let users mint balance. COST_ON_INLET thus
+                // works as a minimum charge per message.
+                const actualCost = Math.max(totalCost - inletCost, 0)
 
                 const userResult = await tx(
                     `UPDATE users 
@@ -189,7 +232,11 @@ export async function POST(req: Request) {
                 )
 
                 if (userResult.rows.length === 0) {
-                    throw new Error('User does not exist')
+                    throw new PublicError(
+                        'User does not exist',
+                        404,
+                        'USER_NOT_FOUND'
+                    )
                 }
 
                 const balance = Number(userResult.rows[0].balance)
@@ -230,18 +277,6 @@ export async function POST(req: Request) {
 
         return NextResponse.json(result)
     } catch (error) {
-        console.error('Outlet error:', error)
-        return NextResponse.json(
-            {
-                success: false,
-                error:
-                    error instanceof Error
-                        ? error.message
-                        : 'Error processing request',
-                error_type:
-                    error instanceof Error ? error.name : 'UNKNOWN_ERROR',
-            },
-            { status: 500 }
-        )
+        return errorResponse('Outlet error', error, 'Error processing request')
     }
 }

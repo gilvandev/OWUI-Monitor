@@ -6,12 +6,14 @@ import { Button } from '@/components/ui/button'
 import { CheckOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import { Tooltip } from 'antd'
 import { toast } from 'sonner'
+import { formatNumber } from '@/lib/format'
 
 interface EditableCellProps {
-    value: number
+    /** null = no value set (only with allowEmpty) */
+    value: number | null
     isEditing: boolean
     onEdit: () => void
-    onSubmit: (value: number) => Promise<void>
+    onSubmit: (value: number | null) => Promise<void>
     onCancel: () => void
     t: (key: string, options?: { max?: number }) => string
     disabled?: boolean
@@ -23,6 +25,10 @@ interface EditableCellProps {
         maxValue?: number
     }
     isPerMsgPrice?: boolean
+    /** Lets the user clear the field; an empty input submits null. */
+    allowEmpty?: boolean
+    /** Shown instead of the number when the value is null. */
+    emptyText?: string
 }
 
 export function EditableCell({
@@ -37,8 +43,11 @@ export function EditableCell({
     placeholder,
     validateValue = (value) => ({ isValid: true }),
     isPerMsgPrice = false,
+    allowEmpty = false,
+    emptyText,
 }: EditableCellProps) {
-    const numericValue = typeof value === 'number' ? value : Number(value)
+    const isEmpty = value === null || value === undefined
+    const numericValue = isEmpty ? NaN : Number(value)
     const originalValue = numericValue >= 0 ? numericValue.toFixed(4) : ''
     const [inputValue, setInputValue] = useState(originalValue)
     const [isSaving, setIsSaving] = useState(false)
@@ -68,7 +77,11 @@ export function EditableCell({
     const handleSubmit = async () => {
         try {
             setIsSaving(true)
-            const numValue = Number(inputValue)
+            if (allowEmpty && inputValue.trim() === '') {
+                await onSubmit(null)
+                return
+            }
+            const numValue = Number(inputValue.replace(',', '.'))
             const validation = validateValue(numValue)
 
             if (!validation.isValid) {
@@ -193,13 +206,17 @@ export function EditableCell({
               }
             `}
                     >
-                        {isPerMsgPrice && numericValue < 0 ? (
+                        {isEmpty ? (
+                            <span className="text-muted-foreground/60">
+                                {emptyText ?? t('common.notSet')}
+                            </span>
+                        ) : isPerMsgPrice && numericValue < 0 ? (
                             <span className="text-muted-foreground/60">
                                 {t('common.notSet')}
                             </span>
                         ) : (
                             <>
-                                {numericValue.toFixed(4)}
+                                {formatNumber(numericValue, 4)}
                                 {tooltipText && (
                                     <Tooltip title={tooltipText}>
                                         <InfoCircleOutlined className="ml-1 text-muted-foreground/60" />

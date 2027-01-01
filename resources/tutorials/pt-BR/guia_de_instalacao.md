@@ -66,10 +66,11 @@ Se você usava o filtro original (`openwebui_monitor.py`), desative-o antes de a
 
 ## 3. Cobrança de imagens
 
-1. Defina `COST_PER_IMAGE` no `.env`, por exemplo `COST_PER_IMAGE=0.25` ou `COST_PER_IMAGE=gpt-image-1:0.40,default:0.25`, e reinicie o Monitor.
-2. Confirme que a válvula `charge_images` do filtro está ativada.
+1. Na página **Modelos**, clique na coluna **Preço por imagem** do modelo e digite o valor. Deixe o campo vazio para voltar ao padrão.
+2. Para definir um padrão para todos os modelos, use `COST_PER_IMAGE` no `.env`, por exemplo `COST_PER_IMAGE=0.25` ou `COST_PER_IMAGE=gpt-image-1:0.40,default:0.25`, e reinicie o Monitor. A coluna mostra esse padrão entre parênteses nos modelos sem preço próprio.
+3. Confirme que a válvula `charge_images` do filtro está ativada.
 
-O valor por imagem é escolhido pelo modelo da conversa. Com `default`, qualquer modelo sem preço próprio usa esse valor.
+O preço vale para o modelo **da conversa**, não para o motor de imagem configurado no Open WebUI. O preço salvo na página de modelos tem prioridade sobre `COST_PER_IMAGE`, e `0` deixa as imagens daquele modelo grátis.
 
 ## 4. Migração a partir do OpenWebUI Monitor
 

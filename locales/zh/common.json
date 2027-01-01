@@ -1,7 +1,7 @@
 {
     "common": {
         "appName": "OWUI Monitor",
-        "description": "Open WebUI ???????????",
+        "description": "Open WebUI 用量监控与余额管理平台",
         "loading": "加载中...",
         "error": "加载失败",
         "confirm": "确认",
@@ -18,7 +18,8 @@
         "next": "下一页",
         "page": "页",
         "notSet": "未设置",
-        "enterValue": "请输入"
+        "enterValue": "请输入",
+        "totalItems_other": "共 {{count}} 条"
     },
     "auth": {
         "accessToken": "访问令牌",
@@ -118,13 +119,18 @@
             "mobile": {
                 "inputPrice": "输入价格",
                 "outputPrice": "输出价格",
-                "perMsgPrice": "每条消息"
+                "perMsgPrice": "每条消息",
+                "imagePrice": "每张图片"
             },
             "perMsgPriceTooltip": "每条消息的固定收费，如果设置为负数则按 token 计费",
             "priceOverriddenByPerMsg": "已被每条消息价格覆盖",
             "enterPrice": "输入价格",
-            "invalidNumber": "????????",
-            "nonePositiveNumber": "????????"
+            "invalidNumber": "请输入有效的数字",
+            "nonePositiveNumber": "请输入有效的正数",
+            "imagePrice": "每张图片价格 ¥ / 张",
+            "imagePriceTooltip": "使用此模型的对话中每生成一张图片收取的费用。留空则使用 COST_PER_IMAGE 默认值。",
+            "imagePricePlaceholder": "留空 = 默认",
+            "imagePriceDefault": "默认 ({{price}})"
         },
         "testing": "测试中",
         "testComplete": "测试完成",
@@ -164,8 +170,6 @@
             "title": "确认删除用户",
             "description": "确定要删除用户 \"{{name}}\" 吗？此操作无法撤销，用户的所有相关数据都将被删除。"
         },
-        "total": "共",
-        "totalRecords": "条记录",
         "search": "搜索",
         "searchPlaceholder": "搜索用户名或邮箱...",
         "pressEnter": "按回车键搜索",
@@ -189,11 +193,11 @@
         },
         "loading": "正在加载用户数据...",
         "purge": {
-            "button": "????",
-            "title": "??????",
-            "description": "??? \"{{name}}\" ???????????????????????????????????????????????????????",
-            "typeToConfirm": "?? {{name}} ???",
-            "confirm": "????"
+            "button": "永久删除",
+            "title": "永久删除用户",
+            "description": "将清除 \"{{name}}\" 的所有数据：用户信息、余额、使用记录和图片计费记录。此操作无法撤销。如果该用户再次对话，将以初始余额重新创建。",
+            "typeToConfirm": "输入 {{name}} 以确认",
+            "confirm": "全部删除"
         }
     },
     "records": {
@@ -210,7 +214,7 @@
             "cost": "费用",
             "time": "时间",
             "balance": "余额",
-            "images": "??"
+            "images": "图片"
         }
     },
     "update": {
@@ -239,7 +243,7 @@
         }
     },
     "panel": {
-        "header": "?????? - OWUI Monitor",
+        "header": "使用统计面板 - OWUI Monitor",
         "title": "使用统计",
         "byAmount": "按金额",
         "byCount": "按次数",
@@ -261,7 +265,7 @@
             "title": "模型使用",
             "total": "总计",
             "others": "其他",
-            "share": "??"
+            "share": "占比"
         },
         "userUsageChart": {
             "title": "用户使用",
@@ -279,7 +283,7 @@
                 "tokens": "Tokens",
                 "cost": "费用",
                 "balance": "余额",
-                "images": "??"
+                "images": "图片"
             }
         },
         "description": "查看模型使用情况、用户消费数据和详细使用记录。",
@@ -289,7 +293,7 @@
             "totalCost": "总消费金额",
             "totalCalls": "总调用次数",
             "totalTokens": "总 Token 数",
-            "totalImages": "????"
+            "totalImages": "生成图片"
         },
         "report": {
             "daily": "今日报告",
@@ -301,7 +305,7 @@
             "mostUsedModel": "最常用模型",
             "topUser": "最活跃用户",
             "usageCount": "使用 {{count}} 次",
-            "spentAmount": "消费 ¥{{amount}}"
+            "spentAmount": "消费 {{amount}}"
         }
     },
     "error": {
@@ -334,7 +338,7 @@
         },
         "exceedsMaxValue": "输入值不能超过 {{max}}",
         "balanceExceedsLimit": "余额超出最大限制",
-        "invalidNumber": "????????",
-        "invalidInput": "????"
+        "invalidNumber": "请输入有效的数字",
+        "invalidInput": "输入无效"
     }
 }

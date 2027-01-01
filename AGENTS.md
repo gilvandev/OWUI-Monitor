@@ -41,7 +41,7 @@ Prettier: 4 spaces, no semicolons, single quotes, ES5 trailing commas. Use the `
 ### Tables
 
 - `users(id, email, name, role, balance, created_at, deleted)` — `deleted` means blocked.
-- `model_prices(id, name, base_model_id, input_price, output_price, per_msg_price, updated_at)`
+- `model_prices(id, name, base_model_id, input_price, output_price, per_msg_price, image_price, updated_at)` — `image_price` NULL means "use COST_PER_IMAGE".
 - `user_usage_records(..., input_tokens, output_tokens, cost, balance_after, image_count, image_cost)`
 - `image_charges(image_key PK, user_id, created_at)` — one row per billed image hash, prevents double billing.
 
@@ -70,4 +70,9 @@ New columns must be added both in the `CREATE TABLE` and as `ADD COLUMN IF NOT E
 
 - API responses: `{ success: true, ... }` or `{ success: false, error, error_type }`.
 - Every user-facing string goes through i18n; add new keys to all four locale files.
-- Use parameterized queries. Identifiers that come from the client (sort fields) must go through an allowlist.
+- Use parameterized queries. Identifiers that come from the client (sort fields) must go through an allowlist. Values interpolated into DDL (`DEFAULT ...`) must be validated numbers (`getDefaultPrices()`).
+- Treat the outlet body as untrusted: Open WebUI users can send it through the legacy `/api/chat/completed` route. Never let client data lower a charge below zero or credit a balance.
+- Return errors through `errorResponse()` / `PublicError` (`lib/utils/api-error.ts`) so database messages stay in the logs.
+- Compare secrets with `safeEqual()` from `lib/auth.ts`; `verifyApiToken()` is async and must be awaited.
+- Filter and group reports by `user_id`, not by `nickname` (user-editable and not unique).
+- Format numbers, money and dates for display with `lib/format.ts`, not `toFixed()` or `dayjs().format()`.

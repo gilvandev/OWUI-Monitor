@@ -25,6 +25,7 @@ import { EditableCell } from '@/components/editable-cell'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createPortal } from 'react-dom'
 import { toast, Toaster } from 'sonner'
+import { formatMoney } from '@/lib/format'
 
 interface User {
     id: string
@@ -72,10 +73,7 @@ const TABLE_STYLES = `
   [&_.ant-pagination-next_.ant-pagination-item-link]:!border-border/40
 `
 
-const formatBalance = (balance: number | string) => {
-    const num = typeof balance === 'number' ? balance : Number(balance)
-    return isFinite(num) ? num.toFixed(4) : '0.0000'
-}
+const formatBalance = (balance: number | string) => formatMoney(balance)
 
 const UserDetailsModal = ({
     user,
@@ -476,8 +474,6 @@ export default function UsersPage() {
 
     const handleUpdateBalance = async (userId: string, newBalance: number) => {
         try {
-            console.log(`Updating balance for user ${userId} to ${newBalance}`)
-
             const token = localStorage.getItem('access_token')
             if (!token) {
                 throw new Error(t('auth.unauthorized'))
@@ -493,8 +489,6 @@ export default function UsersPage() {
             })
 
             const data = await res.json()
-            console.log('Update balance response:', data)
-
             if (!res.ok) {
                 throw new Error(
                     data.error || t('users.message.updateBalance.error')
@@ -732,7 +726,10 @@ export default function UsersPage() {
                                 isEditing={record.id === editingKey}
                                 onEdit={() => setEditingKey(record.id)}
                                 onSubmit={(value) =>
-                                    handleUpdateBalance(record.id, value)
+                                    handleUpdateBalance(
+                                        record.id,
+                                        Number(value)
+                                    )
                                 }
                                 onCancel={() => setEditingKey('')}
                                 t={t}
@@ -800,7 +797,10 @@ export default function UsersPage() {
                                     isEditing={isEditing}
                                     onEdit={() => setEditingKey(record.id)}
                                     onSubmit={(value) =>
-                                        handleUpdateBalance(record.id, value)
+                                        handleUpdateBalance(
+                                            record.id,
+                                            Number(value)
+                                        )
                                     }
                                     onCancel={() => setEditingKey('')}
                                     t={t}
@@ -1049,8 +1049,9 @@ export default function UsersPage() {
                                 },
                                 showTotal: (total) => (
                                     <span className="text-sm text-muted-foreground">
-                                        {t('users.total')} {total}{' '}
-                                        {t('users.totalRecords')}
+                                        {t('common.totalItems', {
+                                            count: total,
+                                        })}
                                     </span>
                                 ),
                             }}
@@ -1137,8 +1138,9 @@ export default function UsersPage() {
                                             },
                                             showTotal: (total) => (
                                                 <span className="text-sm text-muted-foreground">
-                                                    {t('users.total')} {total}{' '}
-                                                    {t('users.totalRecords')}
+                                                    {t('common.totalItems', {
+                                                        count: total,
+                                                    })}
                                                 </span>
                                             ),
                                         }}

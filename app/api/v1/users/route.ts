@@ -6,7 +6,7 @@ import { verifyApiToken } from '@/lib/auth'
 const SORTABLE_FIELDS = ['balance', 'name', 'email', 'role', 'created_at']
 
 export async function GET(req: NextRequest) {
-    const authError = verifyApiToken(req)
+    const authError = await verifyApiToken(req)
     if (authError) {
         return authError
     }

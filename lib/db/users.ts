@@ -68,7 +68,23 @@ export async function ensureUserTableExists() {
     }
 }
 
-export async function getOrCreateUser(userData: any) {
+/** Strings only, trimmed and capped: user fields come from the request body. */
+function text(value: unknown, max: number): string {
+    return typeof value === 'string' ? value.trim().slice(0, max) : ''
+}
+
+function initBalance(): number {
+    const value = Number(process.env.INIT_BALANCE || 0)
+    return Number.isFinite(value) ? value : 0
+}
+
+export async function getOrCreateUser(userData: Record<string, unknown>) {
+    const id = text(userData.id, 255)
+    if (!id) throw new Error('Invalid user id')
+    const email = text(userData.email, 320)
+    const name = text(userData.name, 255) || email || id
+    const role = text(userData.role, 50) || 'user'
+
     const result = await query(
         `
     INSERT INTO users (id, email, name, role, balance)
@@ -76,13 +92,7 @@ export async function getOrCreateUser(userData: any) {
       ON CONFLICT (id) DO UPDATE
       SET email = $2, name = $3
       RETURNING *`,
-        [
-            userData.id,
-            userData.email || '',
-            userData.name || userData.email || userData.id,
-            userData.role || 'user',
-            process.env.INIT_BALANCE || '0',
-        ]
+        [id, email, name, role, initBalance()]
     )
 
     return result.rows[0]

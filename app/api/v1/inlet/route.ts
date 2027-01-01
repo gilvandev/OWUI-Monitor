@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server'
 import { getOrCreateUser } from '@/lib/db/users'
 import { ensureSchema, query } from '@/lib/db/client'
 import { getModelInletCost } from '@/lib/utils/cost-config'
+import { errorResponse } from '@/lib/utils/api-error'
 
 export async function POST(req: Request) {
     try {
         const data = await req.json()
-        if (!data.user?.id) {
+        if (typeof data?.user?.id !== 'string' || !data.user.id.trim()) {
             return NextResponse.json(
                 {
                     success: false,
@@ -61,18 +62,6 @@ export async function POST(req: Request) {
             message: 'Request successful',
         })
     } catch (error) {
-        console.error('Inlet error:', error)
-        return NextResponse.json(
-            {
-                success: false,
-                error:
-                    error instanceof Error
-                        ? error.message
-                        : 'Error dealing with request',
-                error_type:
-                    error instanceof Error ? error.name : 'UNKNOWN_ERROR',
-            },
-            { status: 500 }
-        )
+        return errorResponse('Inlet error', error, 'Error dealing with request')
     }
 }

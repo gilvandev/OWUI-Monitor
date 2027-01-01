@@ -18,7 +18,9 @@
         "next": "Next",
         "page": "Page",
         "notSet": "Not Set",
-        "enterValue": "Enter Value"
+        "enterValue": "Enter Value",
+        "totalItems_one": "{{count}} record",
+        "totalItems_other": "{{count}} records"
     },
     "auth": {
         "accessToken": "Access Token",
@@ -118,13 +120,18 @@
             "mobile": {
                 "inputPrice": "Input Price",
                 "outputPrice": "Output Price",
-                "perMsgPrice": "Per Message"
+                "perMsgPrice": "Per Message",
+                "imagePrice": "Per image"
             },
             "perMsgPriceTooltip": "Set a negative value to charge by tokens instead of per message",
             "enterPrice": "Enter price",
             "priceOverriddenByPerMsg": "Overridden by per message price",
             "invalidNumber": "Please enter a valid number",
-            "nonePositiveNumber": "Please enter a valid positive number"
+            "nonePositiveNumber": "Please enter a valid positive number",
+            "imagePrice": "Image Price $ / image",
+            "imagePriceTooltip": "Charged per image generated in chats with this model. Leave empty to use the COST_PER_IMAGE default.",
+            "imagePricePlaceholder": "Empty = default",
+            "imagePriceDefault": "Default ({{price}})"
         },
         "testing": "Testing",
         "testComplete": "Test Complete",
@@ -164,8 +171,6 @@
             "title": "Confirm Delete User",
             "description": "Are you sure you want to delete user \"{{name}}\"? This action cannot be undone and all related data will be deleted."
         },
-        "total": "Total",
-        "totalRecords": "records",
         "search": "Search",
         "searchPlaceholder": "Search by name or email...",
         "pressEnter": "Press Enter to search",
@@ -301,7 +306,7 @@
             "mostUsedModel": "Most Used Model",
             "topUser": "Top User",
             "usageCount": "{{count}} times",
-            "spentAmount": "${{amount}} spent"
+            "spentAmount": "{{amount}} spent"
         }
     },
     "error": {

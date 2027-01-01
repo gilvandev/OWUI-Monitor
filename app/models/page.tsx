@@ -18,6 +18,18 @@ import { useTranslation } from 'react-i18next'
 import { Progress } from 'antd'
 import { toast, Toaster } from 'sonner'
 import { EditableCell } from '@/components/editable-cell'
+import { formatNumber } from '@/lib/format'
+
+type PriceField =
+    | 'input_price'
+    | 'output_price'
+    | 'per_msg_price'
+    | 'image_price'
+
+const effectiveImagePrice = (model: {
+    image_price: number | null
+    default_image_price: number
+}) => model.image_price ?? model.default_image_price
 
 interface ModelResponse {
     id: string
@@ -28,6 +40,8 @@ interface ModelResponse {
     input_price: number
     output_price: number
     per_msg_price: number
+    image_price: number | null
+    default_image_price: number
 }
 
 interface Model {
@@ -39,6 +53,8 @@ interface Model {
     input_price: number
     output_price: number
     per_msg_price: number
+    image_price: number | null
+    default_image_price: number
     testStatus?: 'success' | 'error' | 'testing'
     syncStatus?: 'syncing' | 'success' | 'error'
 }
@@ -263,7 +279,7 @@ export default function ModelsPage() {
     const [error, setError] = useState<string | null>(null)
     const [editingCell, setEditingCell] = useState<{
         id: string
-        field: 'input_price' | 'output_price' | 'per_msg_price'
+        field: PriceField
     } | null>(null)
     const [testing, setTesting] = useState(false)
     const [apiKey, setApiKey] = useState<string | null>(null)
@@ -293,6 +309,8 @@ export default function ModelsPage() {
                         input_price: model.input_price ?? 60,
                         output_price: model.output_price ?? 60,
                         per_msg_price: model.per_msg_price ?? -1,
+                        image_price: model.image_price ?? null,
+                        default_image_price: model.default_image_price ?? 0,
                     }))
                 )
             } catch (err) {
@@ -343,15 +361,20 @@ export default function ModelsPage() {
 
     const handlePriceUpdate = async (
         id: string,
-        field: 'input_price' | 'output_price' | 'per_msg_price',
-        value: number
+        field: PriceField,
+        value: number | null
     ): Promise<void> => {
         try {
             const model = models.find((m) => m.id === id)
             if (!model) return
 
             const validValue = Number(value)
-            if (
+            if (field === 'image_price' && value !== null) {
+                if (!isFinite(validValue) || validValue < 0) {
+                    throw new Error(t('error.model.nonePositiveNumber'))
+                }
+            } else if (
+                field !== 'image_price' &&
                 field !== 'per_msg_price' &&
                 (!isFinite(validValue) || validValue < 0)
             ) {
@@ -367,6 +390,8 @@ export default function ModelsPage() {
                 field === 'output_price' ? validValue : model.output_price
             const per_msg_price =
                 field === 'per_msg_price' ? validValue : model.per_msg_price
+            const image_price =
+                field === 'image_price' ? value : model.image_price
 
             const token = localStorage.getItem('access_token')
             const response = await fetch('/api/v1/models/price', {
@@ -382,6 +407,7 @@ export default function ModelsPage() {
                             input_price: Number(input_price),
                             output_price: Number(output_price),
                             per_msg_price: Number(per_msg_price),
+                            image_price,
                         },
                     ],
                 }),
@@ -406,6 +432,7 @@ export default function ModelsPage() {
                                   per_msg_price: Number(
                                       data.results[0].data.per_msg_price
                                   ),
+                                  image_price: data.results[0].data.image_price,
                               }
                             : model
                     )
@@ -486,6 +513,7 @@ export default function ModelsPage() {
                                 input_price: syncedModel.input_price,
                                 output_price: syncedModel.output_price,
                                 per_msg_price: syncedModel.per_msg_price,
+                                image_price: syncedModel.image_price ?? null,
                             }
                         }
                         return model
@@ -595,6 +623,22 @@ export default function ModelsPage() {
             render: (_, record) =>
                 renderPriceCell('per_msg_price', record, true),
         },
+        {
+            title: (
+                <span>
+                    {t('models.table.imagePrice')}{' '}
+                    <Tooltip title={t('models.table.imagePriceTooltip')}>
+                        <InfoCircleOutlined className="text-gray-400 cursor-help" />
+                    </Tooltip>
+                </span>
+            ),
+            key: 'image_price',
+            width: 150,
+            dataIndex: 'image_price',
+            sorter: (a, b) => effectiveImagePrice(a) - effectiveImagePrice(b),
+            sortDirections: ['descend', 'ascend', 'descend'],
+            render: (_, record) => renderPriceCell('image_price', record, true),
+        },
     ]
 
     const handleExportPrices = () => {
@@ -603,6 +647,7 @@ export default function ModelsPage() {
             input_price: model.input_price,
             output_price: model.output_price,
             per_msg_price: model.per_msg_price,
+            image_price: model.image_price,
         }))
 
         const blob = new Blob([JSON.stringify(priceData, null, 2)], {
@@ -632,9 +677,13 @@ export default function ModelsPage() {
                     models.some((model) => model.id === item.id)
                 )
 
+                const token = localStorage.getItem('access_token')
                 const response = await fetch('/api/v1/models/price', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`,
+                    },
                     body: JSON.stringify({
                         updates: validUpdates,
                     }),
@@ -645,8 +694,6 @@ export default function ModelsPage() {
                 }
 
                 const data = await response.json()
-                console.log(t('error.model.serverResponse'), data)
-
                 if (data.results) {
                     setModels((prevModels) =>
                         prevModels.map((model) => {
@@ -666,6 +713,7 @@ export default function ModelsPage() {
                                     per_msg_price: Number(
                                         update.data.per_msg_price
                                     ),
+                                    image_price: update.data.image_price,
                                 }
                             }
                             return model
@@ -851,7 +899,7 @@ export default function ModelsPage() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
                     {[
                         {
                             label: t('models.table.mobile.inputPrice'),
@@ -866,6 +914,11 @@ export default function ModelsPage() {
                         {
                             label: t('models.table.mobile.perMsgPrice'),
                             field: 'per_msg_price' as const,
+                            disabled: false,
+                        },
+                        {
+                            label: t('models.table.mobile.imagePrice'),
+                            field: 'image_price' as const,
                             disabled: false,
                         },
                     ].map(({ label, field, disabled }) => (
@@ -885,15 +938,18 @@ export default function ModelsPage() {
     }
 
     const renderPriceCell = (
-        field: 'input_price' | 'output_price' | 'per_msg_price',
+        field: PriceField,
         record: Model,
         showTooltip: boolean = true
     ) => {
         const isEditing =
             editingCell?.id === record.id && editingCell?.field === field
-        const currentValue = Number(record[field])
+        const isImage = field === 'image_price'
+        const currentValue = isImage
+            ? record.image_price
+            : Number(record[field])
         const isDisabled =
-            field !== 'per_msg_price' && record.per_msg_price >= 0
+            !isImage && field !== 'per_msg_price' && record.per_msg_price >= 0
 
         return (
             <EditableCell
@@ -914,7 +970,22 @@ export default function ModelsPage() {
                         ? t('models.table.priceOverriddenByPerMsg')
                         : undefined
                 }
-                placeholder={t('models.table.enterPrice')}
+                placeholder={
+                    isImage
+                        ? t('models.table.imagePricePlaceholder')
+                        : t('models.table.enterPrice')
+                }
+                allowEmpty={isImage}
+                emptyText={
+                    isImage
+                        ? t('models.table.imagePriceDefault', {
+                              price: formatNumber(
+                                  record.default_image_price,
+                                  4
+                              ),
+                          })
+                        : undefined
+                }
                 validateValue={(value) => ({
                     isValid:
                         field === 'per_msg_price'

@@ -8,7 +8,7 @@ export async function DELETE(
     req: NextRequest,
     { params }: { params: { id: string } }
 ) {
-    const authError = verifyApiToken(req)
+    const authError = await verifyApiToken(req)
     if (authError) {
         return authError
     }
@@ -37,7 +37,7 @@ export async function PATCH(
     req: NextRequest,
     { params }: { params: { id: string } }
 ) {
-    const authError = verifyApiToken(req)
+    const authError = await verifyApiToken(req)
     if (authError) {
         return authError
     }

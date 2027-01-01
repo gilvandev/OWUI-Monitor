@@ -19,7 +19,7 @@ Then, in Open WebUI, go to **Admin Panel > Functions**, add [`resources/function
 
 - Brazilian Portuguese translation (now the default language).
 - Permanent deletion of a user and all their records (`DELETE /api/v1/users/{id}`).
-- Image billing: the filter detects images generated in a response and the Monitor adds `COST_PER_IMAGE` per image to the token cost. Each image is billed once.
+- Image billing: the filter detects images generated in a response and the Monitor adds a price per image to the token cost. The price is set per model in the "Image Price" column of the Models page, with `COST_PER_IMAGE` as the default. Each image is billed once.
 - Fixes for the open issues of the original project (Open WebUI 0.12 `request` hook conflict, blank models page, user search, 413 errors, list content, reasoning tokens, `start.sh` database name and port, `.env` inline comments, and others).
 
 ## Migrating from OpenWebUI Monitor
@@ -34,6 +34,8 @@ See [`docs/openapi.yaml`](../../../docs/openapi.yaml) (OpenAPI 3.1) and the Port
 
 ## New environment variable
 
-| Variable         | Description                                                                              | Default |
-| ---------------- | ---------------------------------------------------------------------------------------- | ------- |
-| `COST_PER_IMAGE` | Price per generated image. Fixed (`0.25`) or per model (`gpt-image-1:0.40,default:0.25`) | `0`     |
+| Variable                           | Description                                                                                                                                     | Default |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `COST_PER_IMAGE`                   | Default price per generated image, for models without a price on the Models page. Fixed (`0.25`) or per model (`gpt-image-1:0.40,default:0.25`) | `0`     |
+| `POSTGRES_CA_CERT`                 | CA certificate (PEM) used to verify the database when `POSTGRES_URL` is set                                                                     | -       |
+| `POSTGRES_SSL_REJECT_UNAUTHORIZED` | `false` disables database certificate verification (not recommended)                                                                            | `true`  |

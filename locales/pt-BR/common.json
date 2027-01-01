@@ -18,7 +18,9 @@
         "next": "Próxima",
         "page": "Página",
         "notSet": "Não definido",
-        "enterValue": "Digite um valor"
+        "enterValue": "Digite um valor",
+        "totalItems_one": "{{count}} registro",
+        "totalItems_other": "{{count}} registros"
     },
     "auth": {
         "accessToken": "Token de acesso",
@@ -118,13 +120,18 @@
             "mobile": {
                 "inputPrice": "Entrada",
                 "outputPrice": "Saída",
-                "perMsgPrice": "Por mensagem"
+                "perMsgPrice": "Por mensagem",
+                "imagePrice": "Por imagem"
             },
             "perMsgPriceTooltip": "Use um valor negativo para cobrar por tokens em vez de por mensagem",
             "enterPrice": "Digite o preço",
             "priceOverriddenByPerMsg": "Substituído pelo preço por mensagem",
-            "invalidNumber": "Digite um n?mero v?lido",
-            "nonePositiveNumber": "Digite um n?mero positivo v?lido"
+            "invalidNumber": "Digite um número válido",
+            "nonePositiveNumber": "Digite um número positivo válido",
+            "imagePrice": "Preço por imagem R$ / imagem",
+            "imagePriceTooltip": "Valor cobrado por imagem gerada nas conversas com este modelo. Deixe vazio para usar o padrão de COST_PER_IMAGE.",
+            "imagePricePlaceholder": "Vazio = padrão",
+            "imagePriceDefault": "Padrão ({{price}})"
         },
         "testing": "Testando",
         "testComplete": "Teste concluído",
@@ -171,8 +178,6 @@
             "typeToConfirm": "Digite {{name}} para confirmar",
             "confirm": "Excluir tudo"
         },
-        "total": "Total de",
-        "totalRecords": "registros",
         "search": "Buscar",
         "searchPlaceholder": "Buscar por nome, e-mail ou ID...",
         "pressEnter": "Pressione Enter para buscar",
@@ -301,7 +306,7 @@
             "mostUsedModel": "Modelo mais usado",
             "topUser": "Usuário com maior uso",
             "usageCount": "{{count}} vezes",
-            "spentAmount": "R$ {{amount}} gastos"
+            "spentAmount": "{{amount}} gastos"
         }
     },
     "error": {
@@ -333,8 +338,8 @@
             "usageRecord": "Registro de uso",
             "exportRecord": "Exportar registros"
         },
-        "invalidInput": "Valor inv?lido",
-        "exceedsMaxValue": "O valor n?o pode ser maior que {{max}}",
-        "balanceExceedsLimit": "O saldo excede o limite m?ximo"
+        "invalidInput": "Valor inválido",
+        "exceedsMaxValue": "O valor não pode ser maior que {{max}}",
+        "balanceExceedsLimit": "O saldo excede o limite máximo"
     }
 }

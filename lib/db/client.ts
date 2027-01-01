@@ -33,6 +33,24 @@ async function getVercelClient() {
     return vercelPool.client
 }
 
+/**
+ * TLS for POSTGRES_URL. The server certificate is verified by default;
+ * POSTGRES_CA_CERT (PEM) adds a private CA, and
+ * POSTGRES_SSL_REJECT_UNAUTHORIZED=false disables verification explicitly.
+ */
+function getSslConfig() {
+    const ca = process.env.POSTGRES_CA_CERT?.replace(/\\n/g, '\n')
+    const reject =
+        (process.env.POSTGRES_SSL_REJECT_UNAUTHORIZED || '').toLowerCase() !==
+        'false'
+    if (!reject) {
+        console.warn(
+            'POSTGRES_SSL_REJECT_UNAUTHORIZED=false: database certificate is not verified'
+        )
+    }
+    return { rejectUnauthorized: reject, ...(ca ? { ca } : {}) }
+}
+
 function getClient() {
     if (isVercel) {
         return getVercelClient()
@@ -53,9 +71,7 @@ function getClient() {
             if (process.env.POSTGRES_URL) {
                 pgPool = new Pool({
                     connectionString: process.env.POSTGRES_URL,
-                    ssl: {
-                        rejectUnauthorized: false,
-                    },
+                    ssl: getSslConfig(),
                     max: 20,
                     idleTimeoutMillis: 30000,
                     connectionTimeoutMillis: 30000,
@@ -84,7 +100,6 @@ export async function query<T = any>(
     params?: any[]
 ): Promise<CommonQueryResult<T>> {
     const client = await getClient()
-    const startTime = Date.now()
 
     if (isVercel) {
         try {
@@ -115,9 +130,9 @@ export async function query<T = any>(
                 rowCount: result.rowCount || 0,
             }
         } catch (error) {
+            // Params are not logged: they hold user names and e-mails.
             console.error('[DB Query Error]', error)
-            console.error(`Query text: ${text}`)
-            console.error(`Query params:`, params)
+            console.error(`Query text: ${text.replace(/\s+/g, ' ').trim()}`)
             throw error
         } finally {
             if (pgClient) {
@@ -242,15 +257,8 @@ export async function ensureTablesExist() {
       );
     `)
 
-        const defaultInputPrice = parseFloat(
-            process.env.DEFAULT_MODEL_INPUT_PRICE || '60'
-        )
-        const defaultOutputPrice = parseFloat(
-            process.env.DEFAULT_MODEL_OUTPUT_PRICE || '60'
-        )
-        const defaultPerMsgPrice = parseFloat(
-            process.env.DEFAULT_MODEL_PER_MSG_PRICE || '-1'
-        )
+        const { defaultInputPrice, defaultOutputPrice, defaultPerMsgPrice } =
+            getDefaultPrices()
 
         if (!modelPricesTableExists.rows[0].exists) {
             await query(`
@@ -261,10 +269,15 @@ export async function ensureTablesExist() {
           input_price NUMERIC(10, 6) DEFAULT ${defaultInputPrice},
           output_price NUMERIC(10, 6) DEFAULT ${defaultOutputPrice},
           per_msg_price NUMERIC(10, 6) DEFAULT ${defaultPerMsgPrice},
+          image_price NUMERIC(10, 6),
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
       `)
         } else {
+            await query(
+                'ALTER TABLE model_prices ADD COLUMN IF NOT EXISTS image_price NUMERIC(10, 6)'
+            )
+
             try {
                 await query(`
           DO $$ 
@@ -378,7 +391,50 @@ export interface ModelPrice {
     input_price: number
     output_price: number
     per_msg_price: number
+    /** null = use COST_PER_IMAGE */
+    image_price: number | null
     updated_at: Date
+}
+
+function envNumber(name: string, fallback: number): number {
+    const value = Number(process.env[name] ?? fallback)
+    return Number.isFinite(value) ? value : fallback
+}
+
+/** Validated numbers: they are interpolated into DDL DEFAULT clauses. */
+export function getDefaultPrices() {
+    return {
+        defaultInputPrice: envNumber('DEFAULT_MODEL_INPUT_PRICE', 60),
+        defaultOutputPrice: envNumber('DEFAULT_MODEL_OUTPUT_PRICE', 60),
+        defaultPerMsgPrice: envNumber('DEFAULT_MODEL_PER_MSG_PRICE', -1),
+    }
+}
+
+/** Accepts null/undefined/'' (inherit), otherwise a finite number >= 0. */
+export function parseImagePrice(
+    value: unknown
+): { ok: true; value: number | null } | { ok: false } {
+    if (value === null || value === undefined || value === '') {
+        return { ok: true, value: null }
+    }
+    const num = Number(value)
+    if (!Number.isFinite(num) || num < 0 || num > 9999) return { ok: false }
+    return { ok: true, value: num }
+}
+
+export function toModelPrice(row: Record<string, unknown>): ModelPrice {
+    return {
+        id: row.id as string,
+        name: row.name as string,
+        input_price: Number(row.input_price),
+        output_price: Number(row.output_price),
+        per_msg_price: Number(row.per_msg_price),
+        image_price:
+            row.image_price === null || row.image_price === undefined
+                ? null
+                : Number(row.image_price),
+        updated_at: row.updated_at as Date,
+    }
 }
 
 export interface UserUsageRecord {
@@ -399,15 +455,8 @@ export async function getOrCreateModelPrices(
     models: Array<{ id: string; name: string; base_model_id?: string }>
 ): Promise<ModelPrice[]> {
     try {
-        const defaultInputPrice = parseFloat(
-            process.env.DEFAULT_MODEL_INPUT_PRICE || '60'
-        )
-        const defaultOutputPrice = parseFloat(
-            process.env.DEFAULT_MODEL_OUTPUT_PRICE || '60'
-        )
-        const defaultPerMsgPrice = parseFloat(
-            process.env.DEFAULT_MODEL_PER_MSG_PRICE || '-1'
-        )
+        const { defaultInputPrice, defaultOutputPrice, defaultPerMsgPrice } =
+            getDefaultPrices()
 
         const modelIds = models.map((m) => m.id)
         const baseModelIds = models
@@ -450,15 +499,16 @@ export async function getOrCreateModelPrices(
                     : null
 
                 await query(
-                    `INSERT INTO model_prices (id, name, input_price, output_price, per_msg_price)
-           VALUES ($1, $2, $3, $4, $5)
-           RETURNING *`,
+                    `INSERT INTO model_prices (id, name, input_price, output_price, per_msg_price, image_price)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (id) DO NOTHING`,
                     [
                         model.id,
                         model.name,
                         baseModel?.input_price ?? defaultInputPrice,
                         baseModel?.output_price ?? defaultOutputPrice,
                         baseModel?.per_msg_price ?? defaultPerMsgPrice,
+                        baseModel?.image_price ?? null,
                     ]
                 )
             }
@@ -469,25 +519,23 @@ export async function getOrCreateModelPrices(
             [modelIds]
         )
 
-        return updatedModelsResult.rows.map((row) => ({
-            id: row.id,
-            name: row.name,
-            input_price: Number(row.input_price),
-            output_price: Number(row.output_price),
-            per_msg_price: Number(row.per_msg_price),
-            updated_at: row.updated_at,
-        }))
+        return updatedModelsResult.rows.map(toModelPrice)
     } catch (error) {
         console.error('Error in getOrCreateModelPrices:', error)
         throw error
     }
 }
 
+/**
+ * `image_price`: undefined keeps the stored value, null clears it (falls back
+ * to COST_PER_IMAGE), a number sets it.
+ */
 export async function updateModelPrice(
     id: string,
     input_price: number,
     output_price: number,
-    per_msg_price: number
+    per_msg_price: number,
+    image_price?: number | null
 ): Promise<ModelPrice | null> {
     try {
         const result = await query(
@@ -496,23 +544,21 @@ export async function updateModelPrice(
          input_price = CAST($2 AS NUMERIC(10,6)),
          output_price = CAST($3 AS NUMERIC(10,6)),
          per_msg_price = CAST($4 AS NUMERIC(10,6)),
+         image_price = CASE WHEN $5::boolean THEN CAST($6 AS NUMERIC(10,6)) ELSE image_price END,
          updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
        RETURNING *`,
-            [id, input_price, output_price, per_msg_price]
+            [
+                id,
+                input_price,
+                output_price,
+                per_msg_price,
+                image_price !== undefined,
+                image_price ?? null,
+            ]
         )
 
-        if (result.rows[0]) {
-            return {
-                id: result.rows[0].id,
-                name: result.rows[0].model_name,
-                input_price: Number(result.rows[0].input_price),
-                output_price: Number(result.rows[0].output_price),
-                per_msg_price: Number(result.rows[0].per_msg_price),
-                updated_at: result.rows[0].updated_at,
-            }
-        }
-        return null
+        return result.rows[0] ? toModelPrice(result.rows[0]) : null
     } catch (error) {
         console.error('Error updating model price:', error)
         throw error

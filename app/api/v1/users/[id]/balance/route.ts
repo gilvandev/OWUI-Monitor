@@ -6,7 +6,7 @@ export async function PUT(
     req: Request,
     { params }: { params: { id: string } }
 ) {
-    const authError = verifyApiToken(req)
+    const authError = await verifyApiToken(req)
     if (authError) {
         return authError
     }

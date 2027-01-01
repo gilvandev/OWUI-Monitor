@@ -1,5 +1,11 @@
 'use client'
 
+import {
+    formatCompact,
+    formatDate,
+    formatMoney,
+    formatNumber as formatInteger,
+} from '@/lib/format'
 import { useState, useEffect } from 'react'
 import Head from 'next/head'
 import dayjs from '@/lib/dayjs'
@@ -31,6 +37,7 @@ interface ModelUsage {
 }
 
 interface UserUsage {
+    user_id: string
     nickname: string
     total_cost: number
     total_count: number
@@ -52,6 +59,7 @@ interface UsageData {
 
 interface UsageRecord {
     id: number
+    user_id: string
     nickname: string
     use_time: string
     model_name: string
@@ -127,7 +135,8 @@ export default function PanelPage() {
                 },
             })
 
-            if (!response.ok) throw new Error('Failed to fetch data')
+            if (!response.ok)
+                throw new Error(t('error.panel.fetchUsageDataFail'))
 
             const data = await response.json()
             setUsageData(data)
@@ -166,7 +175,11 @@ export default function PanelPage() {
                 searchParams.append('sortOrder', params.sortOrder || 'ascend')
             }
             if (params.filters?.nickname?.length) {
-                searchParams.append('users', params.filters.nickname.join(','))
+                // The filter values are user IDs: names are not unique.
+                searchParams.append(
+                    'userIds',
+                    params.filters.nickname.join(',')
+                )
             }
             if (params.filters?.model_name?.length) {
                 searchParams.append(
@@ -283,25 +296,13 @@ export default function PanelPage() {
 
     const renderDateRangeLabel = () => {
         if (dayjs(dateRange[0]).isSame(dateRange[1], 'day')) {
-            return dayjs(dateRange[0]).format('YYYY-MM-DD')
+            return formatDate(dateRange[0])
         }
-        return `${dayjs(dateRange[0]).format('YYYY-MM-DD')} ~ ${dayjs(
-            dateRange[1]
-        ).format('YYYY-MM-DD')}`
+        return `${formatDate(dateRange[0])} ~ ${formatDate(dateRange[1])}`
     }
 
-    const formatNumber = (num: number): string => {
-        if (num >= 1_000_000_000) {
-            return (num / 1_000_000_000).toFixed(1) + 'B'
-        }
-        if (num >= 1_000_000) {
-            return (num / 1_000_000).toFixed(1) + 'M'
-        }
-        if (num >= 1_000) {
-            return (num / 1_000).toFixed(1) + 'K'
-        }
-        return num.toLocaleString()
-    }
+    const formatNumber = (num: number): string =>
+        num >= 1_000 ? formatCompact(num) : formatInteger(num)
 
     const handleTableChange = (
         pagination: TablePaginationConfig,
@@ -393,14 +394,15 @@ export default function PanelPage() {
                                         <p className="text-2xl font-bold text-primary">
                                             {loading
                                                 ? '-'
-                                                : `${t('common.currency')}${usageData.models
-                                                      .reduce(
+                                                : formatMoney(
+                                                      usageData.models.reduce(
                                                           (sum, model) =>
                                                               sum +
                                                               model.total_cost,
                                                           0
-                                                      )
-                                                      .toFixed(2)}`}
+                                                      ),
+                                                      2
+                                                  )}
                                         </p>
                                     </div>
 
@@ -547,8 +549,8 @@ export default function PanelPage() {
                                                       ? t(
                                                             'panel.report.spentAmount',
                                                             {
-                                                                amount: usageData.users
-                                                                    .reduce(
+                                                                amount: formatMoney(
+                                                                    usageData.users.reduce(
                                                                         (
                                                                             prev,
                                                                             current
@@ -558,9 +560,9 @@ export default function PanelPage() {
                                                                                 ? current
                                                                                 : prev
                                                                     )
-                                                                    .total_cost.toFixed(
-                                                                        2
-                                                                    ),
+                                                                        .total_cost,
+                                                                    2
+                                                                ),
                                                             }
                                                         )
                                                       : '-'}

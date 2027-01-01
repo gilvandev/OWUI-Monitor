@@ -14,7 +14,7 @@ Este projeto é um fork do [OpenWebUI Monitor](https://github.com/VariantConst/O
 
 - Preço por modelo: por milhão de tokens de entrada e saída, ou valor fixo por mensagem.
 - Saldo por usuário, descontado a cada resposta. O usuário sem saldo não consegue conversar.
-- Cobrança de imagens: um valor fixo por imagem gerada é somado ao custo dos tokens.
+- Cobrança de imagens: um preço por imagem gerada, definido por modelo na interface, é somado ao custo dos tokens.
 - Painel com gráficos por modelo e por usuário, registros detalhados e exportação em CSV.
 - Bloqueio de usuários e exclusão definitiva de todos os seus dados.
 - Backup e restauração do banco em JSON.
@@ -66,16 +66,18 @@ A [documentação da API](./docs/API.md) descreve as rotas, a autenticação e e
 
 ### Opcionais
 
-| Variável                      | Descrição                                                                                                            | Padrão |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------ |
-| `DEFAULT_MODEL_INPUT_PRICE`   | Preço padrão de entrada por milhão de tokens                                                                         | `60`   |
-| `DEFAULT_MODEL_OUTPUT_PRICE`  | Preço padrão de saída por milhão de tokens                                                                           | `60`   |
-| `DEFAULT_MODEL_PER_MSG_PRICE` | Preço padrão por mensagem. `-1` cobra por tokens                                                                     | `-1`   |
-| `INIT_BALANCE`                | Saldo inicial de cada usuário novo                                                                                   | `0`    |
-| `COST_ON_INLET`               | Valor descontado antecipadamente no início de cada mensagem. Fixo (`0.1`) ou por modelo (`gpt-4o:0.32,default:0.01`) | `0`    |
-| `COST_PER_IMAGE`              | Valor cobrado por imagem gerada. Fixo (`0.25`) ou por modelo (`gpt-image-1:0.40,default:0.25`)                       | `0`    |
-| `POSTGRES_HOST` e demais      | Banco PostgreSQL externo. Sem `POSTGRES_HOST`, o compose cria um contêiner próprio                                   | -      |
-| `POSTGRES_URL`                | String de conexão completa, alternativa às variáveis acima                                                           | -      |
+| Variável                           | Descrição                                                                                                                                          | Padrão |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `DEFAULT_MODEL_INPUT_PRICE`        | Preço padrão de entrada por milhão de tokens                                                                                                       | `60`   |
+| `DEFAULT_MODEL_OUTPUT_PRICE`       | Preço padrão de saída por milhão de tokens                                                                                                         | `60`   |
+| `DEFAULT_MODEL_PER_MSG_PRICE`      | Preço padrão por mensagem. `-1` cobra por tokens                                                                                                   | `-1`   |
+| `INIT_BALANCE`                     | Saldo inicial de cada usuário novo                                                                                                                 | `0`    |
+| `COST_ON_INLET`                    | Valor descontado antecipadamente no início de cada mensagem. Fixo (`0.1`) ou por modelo (`gpt-4o:0.32,default:0.01`)                               | `0`    |
+| `COST_PER_IMAGE`                   | Preço padrão por imagem gerada, para modelos sem preço próprio na página de modelos. Fixo (`0.25`) ou por modelo (`gpt-image-1:0.40,default:0.25`) | `0`    |
+| `POSTGRES_HOST` e demais           | Banco PostgreSQL externo. Sem `POSTGRES_HOST`, o compose cria um contêiner próprio                                                                 | -      |
+| `POSTGRES_URL`                     | String de conexão completa, alternativa às variáveis acima. Usa TLS e verifica o certificado do servidor                                           | -      |
+| `POSTGRES_CA_CERT`                 | Certificado da CA (PEM) do banco, para `POSTGRES_URL` com certificado próprio. Aceita `\n` no lugar de quebras de linha                            | -      |
+| `POSTGRES_SSL_REJECT_UNAUTHORIZED` | `false` desativa a verificação do certificado. Use só se não houver outra opção                                                                    | `true` |
 
 Os valores são exibidos com o símbolo da moeda do idioma escolhido (R$ em português), mas o Monitor não converte moedas: use a mesma moeda em preços e saldos.
 
@@ -98,7 +100,7 @@ Qualquer modelo pode gerar imagens no Open WebUI: pelo botão "Gerar imagem", po
 
 1. No `outlet`, o filtro procura as imagens da última resposta: arquivos anexados à mensagem (lidos do banco do Open WebUI, porque o `outlet` não os recebe), imagens em markdown servidas pelo próprio Open WebUI (`/api/v1/files/...`) ou em base64, e itens de imagem no `output`.
 2. Cada imagem vira um hash, enviado ao Monitor junto com as mensagens.
-3. O Monitor grava os hashes na tabela `image_charges` e cobra `COST_PER_IMAGE` só pelos hashes novos. Por isso, clicar em "Continuar" ou regenerar o rodapé não cobra a mesma imagem duas vezes.
+3. O Monitor grava os hashes na tabela `image_charges` e cobra só os hashes novos. Por isso, clicar em "Continuar" ou regenerar o rodapé não cobra a mesma imagem duas vezes. O preço por imagem é o definido na coluna **Preço por imagem** da página de modelos; quando ele está vazio, vale `COST_PER_IMAGE`.
 4. O valor das imagens é somado ao custo dos tokens e descontado do saldo. O registro de uso guarda a quantidade e o custo das imagens.
 
 Links para imagens externas que o modelo apenas cita em markdown não são cobrados.
@@ -130,6 +132,17 @@ A exclusão também está disponível pela API: `DELETE /api/v1/users/{id}` com 
 | #36      | "Token de acesso inválido" com comentário na mesma linha do `.env`                        | `.env.example` sem comentários inline e tokens com espaços removidos                    |
 
 Outras correções: transações reais no desconto de saldo e na importação de backup (antes cada comando ia para uma conexão diferente do pool), ordenação de tabelas sem injeção de SQL, escape de nomes de modelo no gráfico, CSV com campos entre aspas, backup com o preço por mensagem e o status de bloqueio, e criação automática de tabelas também no Vercel.
+
+## Segurança
+
+- As chaves `API_KEY` e `ACCESS_TOKEN` são comparadas em tempo constante. Toda rota em `/api/v1` exige uma delas.
+- O `outlet` descarta contagens de tokens inválidas (negativas, fracionárias ou acima de 10 milhões) e nunca credita saldo. Antes, um usuário do Open WebUI podia forjar um `usage` negativo e aumentar o próprio saldo.
+- Com `COST_ON_INLET`, esse valor passa a ser a cobrança mínima por mensagem: o `outlet` não devolve a diferença quando a resposta custa menos.
+- Com `POSTGRES_URL`, o certificado do banco é verificado (veja `POSTGRES_CA_CERT`).
+- Erros internos não são enviados a quem chamou a API, e os logs não registram nomes nem e-mails dos usuários.
+- O contêiner roda sem privilégios de root, e o painel envia cabeçalhos de segurança (CSP, `X-Frame-Options`, `nosniff`).
+
+Para relatar uma vulnerabilidade, abra uma [issue](https://github.com/gilvandev/OWUI-Monitor/issues) sem detalhes de exploração e peça um canal privado.
 
 ## Licença
 

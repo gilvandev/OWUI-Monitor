@@ -6,6 +6,7 @@ import ReactECharts from 'echarts-for-react'
 import type { ECharts } from 'echarts'
 import { MetricToggle } from '@/components/ui/metric-toggle'
 import { useTranslation } from 'react-i18next'
+import { formatMoney, formatNumber } from '@/lib/format'
 import { BarChartOutlined } from '@ant-design/icons'
 import { Card as ShadcnCard } from '@/components/ui/card'
 import { motion } from 'framer-motion'
@@ -113,9 +114,9 @@ const getBarOption = (
                 fontSize: 12,
                 formatter: (value: number) => {
                     if (metric === 'cost') {
-                        return `${t('common.currency')}${value.toFixed(1)}`
+                        return formatMoney(value, 1)
                     }
-                    return `${value}`
+                    return formatNumber(value)
                 },
             },
         },
@@ -189,8 +190,8 @@ const getBarOption = (
                     position: 'top',
                     formatter: (params: any) => {
                         return metric === 'cost'
-                            ? `${params.value.toFixed(2)}`
-                            : `${params.value}`
+                            ? formatNumber(params.value, 2)
+                            : formatNumber(params.value)
                     },
                     fontSize: 11,
                     color: '#666',

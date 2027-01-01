@@ -12,7 +12,7 @@ function csvField(value: unknown): string {
 }
 
 export async function GET(req: Request) {
-    const authError = verifyApiToken(req)
+    const authError = await verifyApiToken(req)
     if (authError) {
         return authError
     }
